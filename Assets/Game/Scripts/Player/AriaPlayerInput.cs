@@ -13,6 +13,7 @@ public sealed class AriaPlayerInput : MonoBehaviour
     private Vector2 lookDelta;
     private bool jumpPressed;
     private bool dodgePressed;
+    private bool attackPressed;
 
     public Vector2 MoveValue => moveValue;
 
@@ -58,6 +59,18 @@ public sealed class AriaPlayerInput : MonoBehaviour
     {
         bool value = dodgePressed;
         dodgePressed = false;
+        return value;
+    }
+
+    public void PressAttack()
+    {
+        attackPressed = true;
+    }
+
+    public bool ConsumeAttackPressed()
+    {
+        bool value = attackPressed;
+        attackPressed = false;
         return value;
     }
 
