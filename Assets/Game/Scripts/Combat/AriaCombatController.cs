@@ -1,0 +1,144 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Three-step fantasy staff combo for the prototype.
+/// Uses a short-range overlap query; enemy objects must implement IDamageable.
+/// </summary>
+public sealed class AriaCombatController : MonoBehaviour
+{
+    [Header("References")]
+    [SerializeField] private AriaPlayerInput playerInput;
+    [SerializeField] private AriaEnergy energy;
+
+    [Header("Combo")]
+    [SerializeField] private float[] comboDamage = { 12f, 15f, 22f };
+    [SerializeField, Min(0.05f)] private float attackDuration = 0.48f;
+    [SerializeField, Min(0f)] private float hitMoment = 0.18f;
+    [SerializeField, Min(0f)] private float comboInputWindow = 0.34f;
+    [SerializeField, Min(0f)] private float comboResetDelay = 0.9f;
+    [SerializeField, Min(0f)] private float energyCostPerAttack = 0f;
+
+    [Header("Hit Detection")]
+    [SerializeField, Min(0.1f)] private float hitRadius = 1.35f;
+    [SerializeField] private float hitHeight = 1.0f;
+    [SerializeField] private LayerMask enemyLayers = ~0;
+
+    private readonly HashSet<IDamageable> hitThisStrike = new HashSet<IDamageable>();
+    private int comboIndex;
+    private float attackTimer;
+    private float timeSinceLastAttack;
+    private bool attacking;
+    private bool hitApplied;
+    private bool bufferedAttack;
+
+    public int CurrentComboStep => comboIndex + 1;
+    public bool IsAttacking => attacking;
+
+    private void Awake()
+    {
+        if (playerInput == null)
+            playerInput = GetComponent<AriaPlayerInput>();
+
+        if (energy == null)
+            energy = GetComponent<AriaEnergy>();
+    }
+
+    private void Update()
+    {
+        float dt = Time.deltaTime;
+        timeSinceLastAttack += dt;
+
+        if (timeSinceLastAttack > comboResetDelay && !attacking)
+            comboIndex = 0;
+
+        if (playerInput != null && playerInput.ConsumeAttackPressed())
+        {
+            if (attacking)
+                bufferedAttack = true;
+            else
+                TryStartAttack();
+        }
+
+        if (!attacking)
+            return;
+
+        attackTimer += dt;
+
+        if (!hitApplied && attackTimer >= hitMoment)
+        {
+            ApplyStrike();
+            hitApplied = true;
+        }
+
+        if (attackTimer >= attackDuration)
+        {
+            attacking = false;
+
+            if (bufferedAttack && comboIndex < comboDamage.Length - 1 &&
+                timeSinceLastAttack <= comboResetDelay)
+            {
+                bufferedAttack = false;
+                TryStartAttack();
+            }
+            else
+            {
+                bufferedAttack = false;
+            }
+        }
+    }
+
+    private void TryStartAttack()
+    {
+        if (comboDamage == null || comboDamage.Length == 0)
+            return;
+
+        if (energy != null && !energy.TrySpend(energyCostPerAttack))
+            return;
+
+        if (timeSinceLastAttack > comboResetDelay)
+            comboIndex = 0;
+
+        comboIndex = Mathf.Clamp(comboIndex, 0, comboDamage.Length - 1);
+        attacking = true;
+        attackTimer = 0f;
+        hitApplied = false;
+        timeSinceLastAttack = 0f;
+        hitThisStrike.Clear();
+    }
+
+    private void ApplyStrike()
+    {
+        Vector3 center = transform.position + Vector3.up * hitHeight
+                         + transform.forward * (hitRadius * 0.75f);
+
+        Collider[] hits = Physics.OverlapSphere(
+            center, hitRadius, enemyLayers, QueryTriggerInteraction.Ignore);
+
+        foreach (Collider hit in hits)
+        {
+            if (hit.transform.root == transform.root)
+                continue;
+
+            IDamageable damageable = hit.GetComponentInParent<IDamageable>();
+            if (damageable == null || hitThisStrike.Contains(damageable))
+                continue;
+
+            hitThisStrike.Add(damageable);
+            damageable.ReceiveDamage(comboDamage[comboIndex]);
+        }
+
+        if (comboIndex < comboDamage.Length - 1)
+            comboIndex++;
+        else
+            comboIndex = 0;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.35f);
+        Vector3 center = transform.position + Vector3.up * hitHeight
+                         + transform.forward * (hitRadius * 0.75f);
+        Gizmos.DrawWireSphere(center, hitRadius);
+    }
+}
