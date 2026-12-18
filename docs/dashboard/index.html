@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>داشبورد مدیریت Agentها</title>
+  <style>
+    :root { color-scheme: dark; font-family: Tahoma, Arial, sans-serif; background:#0b1220; color:#edf2f7; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:18px; }
+    main { width:min(920px,100%); margin:0 auto; }
+    header, .panel, .task { background:#151f31; border:1px solid #29364b; border-radius:16px; }
+    header { padding:20px; margin-bottom:14px; }
+    h1 { font-size:1.35rem; margin:0 0 8px; }
+    p { line-height:1.8; color:#b8c4d6; margin:6px 0; }
+    .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin:14px 0; }
+    .stat { background:#151f31; border:1px solid #29364b; border-radius:13px; padding:12px; }
+    .stat strong { display:block; font-size:1.45rem; margin-top:5px; }
+    .toolbar { display:flex; gap:9px; flex-wrap:wrap; margin:14px 0; }
+    input, select, button { font:inherit; border-radius:10px; border:1px solid #3a4b64; padding:11px 12px; background:#0e1727; color:#edf2f7; }
+    input { flex:1; min-width:170px; }
+    button { cursor:pointer; background:#263b5c; }
+    button:focus, input:focus, select:focus { outline:2px solid #8bb8ff; outline-offset:2px; }
+    .task { padding:15px; margin:10px 0; }
+    .task h2 { font-size:1rem; margin:0 0 7px; }
+    .meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; color:#b8c4d6; font-size:.88rem; }
+    .tag { border:1px solid #42536b; border-radius:999px; padding:4px 9px; }
+    .notice { padding:12px; border-radius:12px; background:#202d42; color:#d5e2f5; margin:12px 0; }
+    .error { background:#3a2028; color:#ffd7df; }
+    .muted { color:#9eacc0; font-size:.88rem; }
+    a { color:#a9ccff; }
+    @media (max-width:560px) { body{padding:11px} .stats{grid-template-columns:repeat(2,minmax(0,1fr))} header{padding:15px} }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>داشبورد مدیریت Agentها</h1>
+    <p>نمایش وضعیت مأموریت‌های ثبت‌شده در مخزن GitHub پروژه.</p>
+    <p class="muted">نسخهٔ اول فقط‌خواندنی است؛ هیچ فایل یا تنظیمی را تغییر نمی‌دهد.</p>
+    <div class="toolbar">
+      <button id="refresh" type="button">به‌روزرسانی صف</button>
+      <a href="https://github.com/saberazmand2-create/Black-Myth-Android-Projecto/tree/main/tasks">باز کردن پوشهٔ وظایف در GitHub</a>
+    </div>
+    <div id="notice" class="notice" role="status" aria-live="polite">در حال دریافت صف وظایف…</div>
+  </header>
+
+  <section class="stats" aria-label="آمار وظایف">
+    <div class="stat"><span>همهٔ وظایف</span><strong id="total">—</strong></div>
+    <div class="stat"><span>آماده</span><strong id="ready">—</strong></div>
+    <div class="stat"><span>در حال انجام</span><strong id="progress">—</strong></div>
+    <div class="stat"><span>نیازمند بررسی</span><strong id="review">—</strong></div>
+  </section>
+
+  <section class="panel" style="padding:14px">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="جست‌وجو در عنوان یا شناسه…" aria-label="جست‌وجوی وظایف">
+      <select id="status" aria-label="فیلتر وضعیت">
+        <option value="all">همهٔ وضعیت‌ها</option>
+        <option value="draft">پیش‌نویس</option>
+        <option value="ready">آماده</option>
+        <option value="in_progress">در حال انجام</option>
+        <option value="review">در انتظار بررسی</option>
+        <option value="blocked">مسدود</option>
+        <option value="done">تکمیل‌شده</option>
+        <option value="rejected">ردشده</option>
+      </select>
+    </div>
+    <div id="tasks"><p class="muted">هنوز داده‌ای بارگذاری نشده است.</p></div>
+  </section>
+  <p class="muted">منبع داده: فایل tasks/queue.json در شاخهٔ main. برای تغییر وظایف، فعلاً فایل را از GitHub و با بررسی انسانی مدیریت کنید؛ هیچ توکن یا رمز عبوری را در این صفحه وارد نکنید.</p>
+</main>
+<script>
+(() => {
+  "use strict";
+  const queueUrl = "https://raw.githubusercontent.com/saberazmand2-create/Black-Myth-Android-Projecto/main/tasks/queue.json";
+  const $ = (id) => document.getElementById(id);
+  let tasks = [];
+  const labels = {
+    draft:"پیش‌نویس", ready:"آماده", in_progress:"در حال انجام",
+    review:"در انتظار بررسی", blocked:"مسدود", done:"تکمیل‌شده", rejected:"ردشده"
+  };
+  function setNotice(message, isError=false) {
+    $("notice").textContent = message;
+    $("notice").className = isError ? "notice error" : "notice";
+  }
+  function safeText(value) { return value == null || value === "" ? "—" : String(value); }
+  function render() {
+    const query = $("search").value.trim().toLocaleLowerCase();
+    const status = $("status").value;
+    const filtered = tasks.filter(task => {
+      const haystack = (safeText(task.id) + " " + safeText(task.title)).toLocaleLowerCase();
+      return (!query || haystack.includes(query)) && (status === "all" || task.status === status);
+    });
+    $("total").textContent = tasks.length;
+    $("ready").textContent = tasks.filter(t => t.status === "ready").length;
+    $("progress").textContent = tasks.filter(t => t.status === "in_progress").length;
+    $("review").textContent = tasks.filter(t => t.status === "review").length;
+    const container = $("tasks");
+    container.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = tasks.length ? "وظیفه‌ای با این فیلتر پیدا نشد." : "صف وظایف فعلاً خالی است.";
+      container.append(empty);
+      return;
+    }
+    filtered.forEach(task => {
+      const card = document.createElement("article");
+      card.className = "task";
+      const title = document.createElement("h2");
+      title.textContent = safeText(task.title);
+      const objective = document.createElement("p");
+      objective.textContent = safeText(task.objective);
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      [safeText(task.id), "مسئول: " + safeText(task.owner), labels[task.status] || safeText(task.status), "اولویت: " + safeText(task.priority)]
+        .forEach(value => {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = value;
+          meta.append(tag);
+        });
+      card.append(title, objective, meta);
+      container.append(card);
+    });
+  }
+  async function loadQueue() {
+    $("refresh").disabled = true;
+    setNotice("در حال دریافت آخرین نسخهٔ صف وظایف…");
+    try {
+      const response = await fetch(queueUrl + "?t=" + Date.now(), { cache:"no-store" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      if (!data || !Array.isArray(data.tasks)) throw new Error("ساختار فایل صف معتبر نیست.");
+      tasks = data.tasks;
+      render();
+      setNotice("صف با موفقیت بارگذاری شد. تعداد وظایف: " + tasks.length);
+    } catch (error) {
+      setNotice("دریافت صف ناموفق بود. اتصال اینترنت و عمومی‌بودن مخزن را بررسی کن. جزئیات: " + error.message, true);
+    } finally {
+      $("refresh").disabled = false;
+    }
+  }
+  $("refresh").addEventListener("click", loadQueue);
+  $("search").addEventListener("input", render);
+  $("status").addEventListener("change", render);
+  loadQueue();
+})();
+</script>
+</body>
+</html>
