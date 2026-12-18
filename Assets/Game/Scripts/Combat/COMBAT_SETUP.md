@@ -22,6 +22,12 @@
 - Energy cost defaults to zero until the crystal ability is implemented.
 - Health and energy expose events for later UI bars.
 
+## Health and energy bars
+1. Create two UI Slider objects under the Canvas, one for health and one for energy.
+2. Add `AriaResourceHUD` to a HUD GameObject.
+3. Assign Aria's `AriaHealth` and `AriaEnergy` components, then assign both Sliders.
+4. Disable Slider Interactable; these are display bars, not player controls.
+
 ## Not included yet
 - Attack animations, hit-stop, sound, VFX, enemy reaction, stun, blocking or invulnerability frames.
 - No enemy health implementation has been added in this step.
