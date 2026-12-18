@@ -1,0 +1,68 @@
+using UnityEngine;
+
+/// <summary>
+/// Input bridge for on-screen mobile controls.
+/// UI joystick and drag controls call the public methods below.
+/// This class deliberately avoids a dependency on Unity's Input System package.
+/// </summary>
+public sealed class AriaPlayerInput : MonoBehaviour
+{
+    [SerializeField] private float movementDeadZone = 0.12f;
+
+    private Vector2 moveValue;
+    private Vector2 lookDelta;
+    private bool jumpPressed;
+    private bool dodgePressed;
+
+    public Vector2 MoveValue => moveValue;
+
+    public void SetMoveInput(Vector2 value)
+    {
+        moveValue = Vector2.ClampMagnitude(value, 1f);
+
+        if (moveValue.magnitude < movementDeadZone)
+            moveValue = Vector2.zero;
+    }
+
+    /// <summary>Call with the pointer's delta for this frame, not its absolute screen position.</summary>
+    public void AddLookDelta(Vector2 delta)
+    {
+        lookDelta += delta;
+    }
+
+    public Vector2 ConsumeLookDelta()
+    {
+        Vector2 value = lookDelta;
+        lookDelta = Vector2.zero;
+        return value;
+    }
+
+    public void PressJump()
+    {
+        jumpPressed = true;
+    }
+
+    public bool ConsumeJumpPressed()
+    {
+        bool value = jumpPressed;
+        jumpPressed = false;
+        return value;
+    }
+
+    public void PressDodge()
+    {
+        dodgePressed = true;
+    }
+
+    public bool ConsumeDodgePressed()
+    {
+        bool value = dodgePressed;
+        dodgePressed = false;
+        return value;
+    }
+
+    public void ClearMovement()
+    {
+        moveValue = Vector2.zero;
+    }
+}
