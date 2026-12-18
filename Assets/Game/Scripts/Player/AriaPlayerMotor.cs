@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// First playable movement foundation for Aria.
+/// Camera-relative movement, jump and a short directional dodge.
 /// Requires a CharacterController and an AriaPlayerInput reference.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
@@ -17,8 +17,18 @@ public sealed class AriaPlayerMotor : MonoBehaviour
     [SerializeField, Min(0f)] private float gravity = 22f;
     [SerializeField, Min(0f)] private float jumpHeight = 1.15f;
 
+    [Header("Dodge")]
+    [SerializeField, Min(0f)] private float dodgeSpeed = 8f;
+    [SerializeField, Min(0.05f)] private float dodgeDuration = 0.22f;
+    [SerializeField, Min(0f)] private float dodgeCooldown = 0.7f;
+
     private CharacterController controller;
     private float verticalVelocity;
+    private float dodgeTimer;
+    private float dodgeCooldownTimer;
+    private Vector3 dodgeDirection;
+
+    public bool IsDodging => dodgeTimer > 0f;
 
     private void Awake()
     {
@@ -33,8 +43,12 @@ public sealed class AriaPlayerMotor : MonoBehaviour
         if (playerInput == null)
             return;
 
+        float deltaTime = Time.deltaTime;
+        dodgeCooldownTimer = Mathf.Max(0f, dodgeCooldownTimer - deltaTime);
+
         UpdateVerticalMotion();
-        MoveRelativeToCamera();
+        TryStartDodge();
+        MoveCharacter(deltaTime);
     }
 
     private void UpdateVerticalMotion()
@@ -42,16 +56,14 @@ public sealed class AriaPlayerMotor : MonoBehaviour
         if (controller.isGrounded && verticalVelocity < 0f)
             verticalVelocity = -2f;
 
-        if (playerInput.ConsumeJumpPressed() && controller.isGrounded)
+        if (playerInput.ConsumeJumpPressed() && controller.isGrounded && !IsDodging)
             verticalVelocity = Mathf.Sqrt(jumpHeight * 2f * gravity);
 
         verticalVelocity -= gravity * Time.deltaTime;
     }
 
-    private void MoveRelativeToCamera()
+    private Vector3 GetCameraRelativeDirection(Vector2 input)
     {
-        Vector2 input = playerInput.MoveValue;
-
         Vector3 forward = cameraTransform != null
             ? Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up).normalized
             : Vector3.forward;
@@ -60,8 +72,37 @@ public sealed class AriaPlayerMotor : MonoBehaviour
             ? Vector3.ProjectOnPlane(cameraTransform.right, Vector3.up).normalized
             : Vector3.right;
 
-        Vector3 moveDirection = forward * input.y + right * input.x;
-        moveDirection = Vector3.ClampMagnitude(moveDirection, 1f);
+        return Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
+    }
+
+    private void TryStartDodge()
+    {
+        if (!playerInput.ConsumeDodgePressed())
+            return;
+
+        if (dodgeCooldownTimer > 0f || IsDodging)
+            return;
+
+        Vector3 desiredDirection = GetCameraRelativeDirection(playerInput.MoveValue);
+
+        if (desiredDirection.sqrMagnitude < 0.001f)
+            desiredDirection = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+
+        dodgeDirection = desiredDirection.normalized;
+        dodgeTimer = dodgeDuration;
+        dodgeCooldownTimer = dodgeCooldown;
+    }
+
+    private void MoveCharacter(float deltaTime)
+    {
+        Vector2 input = playerInput.MoveValue;
+        Vector3 moveDirection = GetCameraRelativeDirection(input);
+
+        if (IsDodging)
+        {
+            dodgeTimer = Mathf.Max(0f, dodgeTimer - deltaTime);
+            moveDirection = dodgeDirection;
+        }
 
         if (moveDirection.sqrMagnitude > 0.001f)
         {
@@ -69,13 +110,14 @@ public sealed class AriaPlayerMotor : MonoBehaviour
             transform.rotation = Quaternion.Slerp(
                 transform.rotation,
                 targetRotation,
-                rotationSharpness * Time.deltaTime
+                rotationSharpness * deltaTime
             );
         }
 
-        Vector3 velocity = moveDirection * moveSpeed;
+        float horizontalSpeed = IsDodging ? dodgeSpeed : moveSpeed;
+        Vector3 velocity = moveDirection * horizontalSpeed;
         velocity.y = verticalVelocity;
-        controller.Move(velocity * Time.deltaTime);
+        controller.Move(velocity * deltaTime);
     }
 
     public void SetCameraTransform(Transform value)
