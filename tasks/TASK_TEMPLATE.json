@@ -1,0 +1,22 @@
+{
+  "id": "AGENT-0001",
+  "title": "Short, specific task title",
+  "objective": "Describe the expected outcome.",
+  "context": [],
+  "owner": "unassigned",
+  "reviewer": "ChatGPT",
+  "status": "draft",
+  "priority": "normal",
+  "deliverables": [],
+  "acceptance_criteria": [],
+  "dependencies": [],
+  "cost": {
+    "class": "none",
+    "approved_limit_usd": 0,
+    "requires_user_approval": true
+  },
+  "safety_notes": [],
+  "created_at": null,
+  "updated_at": null,
+  "result": null
+}
