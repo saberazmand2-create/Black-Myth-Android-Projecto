@@ -1,21 +1,23 @@
 using System;
 using UnityEngine;
 
-/// <summary>Health and balance/stagger component for prototype enemies.</summary>
+/// <summary>Health plus normal-enemy stagger or optional boss poise forwarding.</summary>
 public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
 {
     [Header("Health")]
     [SerializeField, Min(1f)] private float maxHealth = 180f;
 
-    [Header("Stagger")]
+    [Header("Normal Enemy Stagger")]
     [SerializeField, Min(1f)] private float staggerThreshold = 100f;
     [SerializeField, Min(0f)] private float staggerDecayPerSecond = 18f;
+
+    private BossPoiseController bossPoise;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth { get; private set; }
     public bool IsDefeated => CurrentHealth <= 0f;
     public float StaggerMeter { get; private set; }
-    public float StaggerThreshold => staggerThreshold;
+    public float StaggerThreshold => bossPoise != null ? bossPoise.MaxPoise : staggerThreshold;
 
     public event Action<float, float> HealthChanged;
     public event Action HitReceived;
@@ -25,14 +27,32 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
 
     private void Awake()
     {
+        bossPoise = GetComponent<BossPoiseController>();
         CurrentHealth = maxHealth;
+
+        if (bossPoise != null)
+        {
+            bossPoise.PoiseChanged += HandleBossPoiseChanged;
+            bossPoise.PoiseBroken += HandleBossPoiseBroken;
+        }
+
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
         StaggerChanged?.Invoke();
     }
 
+    private void OnDestroy()
+    {
+        if (bossPoise != null)
+        {
+            bossPoise.PoiseChanged -= HandleBossPoiseChanged;
+            bossPoise.PoiseBroken -= HandleBossPoiseBroken;
+        }
+    }
+
     private void Update()
     {
-        if (IsDefeated || StaggerMeter <= 0f || staggerDecayPerSecond <= 0f)
+        if (bossPoise != null || IsDefeated ||
+            StaggerMeter <= 0f || staggerDecayPerSecond <= 0f)
             return;
 
         float previous = StaggerMeter;
@@ -46,6 +66,12 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
         if (amount <= 0f || IsDefeated)
             return;
 
+        if (bossPoise != null)
+        {
+            bossPoise.ApplyPoiseDamage(amount);
+            return;
+        }
+
         StaggerMeter = Mathf.Min(staggerThreshold, StaggerMeter + amount);
         StaggerChanged?.Invoke();
 
@@ -57,11 +83,24 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
         }
     }
 
+    private void HandleBossPoiseChanged(float current, float maximum)
+    {
+        StaggerChanged?.Invoke();
+    }
+
+    private void HandleBossPoiseBroken()
+    {
+        StaggerTriggered?.Invoke();
+    }
+
     public void ResetForRespawn()
     {
         gameObject.SetActive(true);
         CurrentHealth = maxHealth;
         StaggerMeter = 0f;
+        if (bossPoise != null)
+            bossPoise.ResetPoise();
+
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
         StaggerChanged?.Invoke();
     }
