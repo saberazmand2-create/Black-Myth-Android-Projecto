@@ -16,6 +16,7 @@ public sealed class AriaPlayerInput : MonoBehaviour
     private bool attackPressed;
     private bool abilityPressed;
     private bool guardPressed;
+    private bool interactPressed;
 
     public Vector2 MoveValue => moveValue;
 
@@ -91,6 +92,15 @@ public sealed class AriaPlayerInput : MonoBehaviour
     {
         bool value = guardPressed;
         guardPressed = false;
+        return value;
+    }
+
+    public void PressInteract() { interactPressed = true; }
+
+    public bool ConsumeInteractPressed()
+    {
+        bool value = interactPressed;
+        interactPressed = false;
         return value;
     }
 
