@@ -65,6 +65,9 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
     private bool attackApplied;
     private bool hasRolledSpecialForCurrentEngagement;
 
+    public event System.Action<float, float> AttackTelegraphed;
+    public event System.Action AttackResolved;
+    public event System.Action AttackCancelled;
     public event System.Action<BossSpecialAttackType, float, float> SpecialAttackTelegraphed;
     public event System.Action<BossSpecialAttackType> SpecialAttackResolved;
     public event System.Action<BossSpecialAttackType> SpecialAttackCancelled;
@@ -202,6 +205,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
         float windupMultiplier = bossPhases != null ? bossPhases.AttackWindupMultiplier : 1f;
         windupTimer = attackWindup * windupMultiplier;
         attackApplied = false;
+        AttackTelegraphed?.Invoke(attackRange + 0.35f, windupTimer);
     }
 
     private bool CanUseSpecialAttack()
@@ -285,7 +289,10 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
                 cooldownTimer,
                 attackCooldown * GetBossCooldownMultiplier());
             if (state != State.Staggered)
+            {
                 state = State.Idle;
+                AttackResolved?.Invoke();
+            }
         }
     }
 
@@ -329,6 +336,16 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
         controller.Move(Vector3.up * verticalVelocity * dt);
     }
 
+    private void CancelNormalAttackIfActive()
+    {
+        if (state != State.Attack || attackApplied)
+            return;
+
+        AttackCancelled?.Invoke();
+        windupTimer = 0f;
+        attackApplied = false;
+    }
+
     private void CancelSpecialAttackIfActive()
     {
         if (state != State.SpecialAttack)
@@ -346,6 +363,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
             return;
 
         CancelSpecialAttackIfActive();
+        CancelNormalAttackIfActive();
         state = State.Staggered;
         staggerTimer = bossPoise != null ? bossPoise.BreakDuration : staggerDuration;
         windupTimer = 0f;
@@ -361,6 +379,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
             return;
 
         CancelSpecialAttackIfActive();
+        CancelNormalAttackIfActive();
         state = State.Staggered;
         staggerTimer = parryStaggerDuration;
         windupTimer = 0f;
@@ -371,6 +390,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
 
     private void HandleDefeated()
     {
+        CancelNormalAttackIfActive();
         state = State.Defeated;
         enabled = false;
     }
