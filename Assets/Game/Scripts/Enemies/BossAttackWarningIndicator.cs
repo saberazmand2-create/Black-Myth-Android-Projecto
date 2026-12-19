@@ -27,7 +27,6 @@ public sealed class BossAttackWarningIndicator : MonoBehaviour
 
     private MaterialPropertyBlock propertyBlock;
     private Vector3 baseScale;
-    private float warningDuration;
     private float warningTimer;
     private float radius;
     private bool isShowing;
@@ -101,8 +100,7 @@ public sealed class BossAttackWarningIndicator : MonoBehaviour
             return;
 
         radius = Mathf.Max(0.1f, attackRadius);
-        warningDuration = Mathf.Max(0.1f, telegraphSeconds);
-        warningTimer = warningDuration;
+        warningTimer = Mathf.Max(0.1f, telegraphSeconds);
         isShowing = true;
 
         warningVisual.position = transform.position + worldOffset;
