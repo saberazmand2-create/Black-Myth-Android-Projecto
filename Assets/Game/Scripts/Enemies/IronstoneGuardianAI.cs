@@ -338,7 +338,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
 
     private void CancelNormalAttackIfActive()
     {
-        if (state != State.Attack || attackApplied)
+        if (state != State.Attack)
             return;
 
         AttackCancelled?.Invoke();
