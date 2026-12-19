@@ -44,10 +44,10 @@ public sealed class AriaHealth : MonoBehaviour
         if (dodgeGrantsInvulnerability && playerMotor != null && playerMotor.IsDodging)
             return;
 
-        if (attacker != null && reflectiveGuard != null && reflectiveGuard.TryConsumeParryWindow())
+        if (attacker != null && reflectiveGuard != null)
         {
             IParryReactive parryReactive = attacker.GetComponentInParent<IParryReactive>();
-            if (parryReactive != null)
+            if (parryReactive != null && reflectiveGuard.TryConsumeParryWindow())
             {
                 parryReactive.OnParried(transform);
                 ParrySucceeded?.Invoke();
