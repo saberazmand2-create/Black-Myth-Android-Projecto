@@ -15,6 +15,7 @@ public sealed class AriaCombatController : MonoBehaviour
 
     [Header("Combo")]
     [SerializeField] private float[] comboDamage = { 12f, 15f, 22f };
+    [SerializeField] private float[] staggerPowerByComboStep = { 18f, 24f, 40f };
     [SerializeField, Min(0.05f)] private float attackDuration = 0.48f;
     [SerializeField, Min(0f)] private float hitMoment = 0.18f;
     [SerializeField, Min(0f)] private float comboInputWindow = 0.34f;
@@ -37,7 +38,6 @@ public sealed class AriaCombatController : MonoBehaviour
     private bool comboChainFinished;
     private int activeComboStep = 1;
 
-    // Reports the attack currently playing, not the next combo index waiting to start.
     public int CurrentComboStep => activeComboStep;
     public bool IsAttacking => attacking;
 
@@ -45,10 +45,8 @@ public sealed class AriaCombatController : MonoBehaviour
     {
         if (playerInput == null)
             playerInput = GetComponent<AriaPlayerInput>();
-
         if (energy == null)
             energy = GetComponent<AriaEnergy>();
-
         if (targetLock == null)
             targetLock = GetComponent<AriaTargetLockController>();
     }
@@ -67,8 +65,6 @@ public sealed class AriaCombatController : MonoBehaviour
             {
                 float bufferStart = Mathf.Max(
                     0f, attackDuration - comboInputWindow - comboInputPreBuffer);
-
-                // Accept one buffered press only during the combo window or its short pre-buffer.
                 if (!comboChainFinished && attackTimer >= bufferStart &&
                     attackTimer <= attackDuration)
                     bufferedAttack = true;
@@ -97,7 +93,6 @@ public sealed class AriaCombatController : MonoBehaviour
 
             if (comboChainFinished)
             {
-                // The final strike ends the chain; the next manual attack starts at step one.
                 comboIndex = 0;
                 activeComboStep = 1;
                 comboChainFinished = false;
@@ -120,7 +115,6 @@ public sealed class AriaCombatController : MonoBehaviour
     {
         if (comboDamage == null || comboDamage.Length == 0)
             return;
-
         if (energy != null && !energy.TrySpend(energyCostPerAttack))
             return;
 
@@ -154,6 +148,26 @@ public sealed class AriaCombatController : MonoBehaviour
             1f - Mathf.Exp(-lockedFacingSharpness * deltaTime));
     }
 
+    private float GetCurrentStaggerPower()
+    {
+        if (staggerPowerByComboStep == null || staggerPowerByComboStep.Length == 0)
+            return 0f;
+
+        int index = Mathf.Clamp(activeComboStep - 1, 0, staggerPowerByComboStep.Length - 1);
+        return staggerPowerByComboStep[index];
+    }
+
+    private void ApplyDamage(IDamageable target)
+    {
+        if (target == null)
+            return;
+
+        target.ReceiveDamage(comboDamage[comboIndex]);
+
+        if (target is IStaggerable staggerable)
+            staggerable.ApplyStagger(GetCurrentStaggerPower());
+    }
+
     private void ApplyStrike()
     {
         Vector3 center = transform.position + Vector3.up * hitHeight
@@ -164,7 +178,6 @@ public sealed class AriaCombatController : MonoBehaviour
 
         if (targetLock != null && targetLock.HasTarget)
         {
-            // While locked, damage only the selected enemy; never hit a different enemy by accident.
             EnemyHealth selected = targetLock.CurrentTarget;
             foreach (Collider hit in hits)
             {
@@ -173,7 +186,7 @@ public sealed class AriaCombatController : MonoBehaviour
                     continue;
 
                 hitThisStrike.Add(candidate);
-                candidate.ReceiveDamage(comboDamage[comboIndex]);
+                ApplyDamage(candidate);
                 break;
             }
         }
@@ -189,7 +202,7 @@ public sealed class AriaCombatController : MonoBehaviour
                     continue;
 
                 hitThisStrike.Add(damageable);
-                damageable.ReceiveDamage(comboDamage[comboIndex]);
+                ApplyDamage(damageable);
             }
         }
 
