@@ -11,6 +11,7 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
     [SerializeField] private AriaPlayerMotor motor;
     [SerializeField] private AriaPlayerInput playerInput;
     [SerializeField] private AriaCombatController combat;
+    [SerializeField] private ReflectiveGuardController guard;
 
     [Header("Animator tuning")]
     [SerializeField, Min(0.1f)] private float speedDampTime = 0.12f;
@@ -20,6 +21,7 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
     private static readonly int IsGrounded = Animator.StringToHash("IsGrounded");
     private static readonly int IsDodging = Animator.StringToHash("IsDodging");
     private static readonly int IsAttacking = Animator.StringToHash("IsAttacking");
+    private static readonly int IsGuarding = Animator.StringToHash("IsGuarding");
     private static readonly int AttackStep = Animator.StringToHash("AttackStep");
     private static readonly int Jump = Animator.StringToHash("Jump");
 
@@ -31,6 +33,7 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
         if (motor == null) motor = GetComponentInParent<AriaPlayerMotor>();
         if (playerInput == null) playerInput = GetComponentInParent<AriaPlayerInput>();
         if (combat == null) combat = GetComponentInParent<AriaCombatController>();
+        if (guard == null) guard = GetComponentInParent<ReflectiveGuardController>();
     }
 
     private void Update()
@@ -41,6 +44,7 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
         animator.SetFloat(MoveSpeed, move.magnitude, speedDampTime, Time.deltaTime);
         animator.SetBool(IsDodging, motor != null && motor.IsDodging);
         animator.SetBool(IsAttacking, combat != null && combat.IsAttacking);
+        animator.SetBool(IsGuarding, guard != null && guard.IsActive);
         animator.SetInteger(AttackStep, combat != null ? combat.CurrentComboStep : 0);
 
         // Grounded state is supplied by the motor through a public property.
