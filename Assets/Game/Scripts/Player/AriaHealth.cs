@@ -8,6 +8,8 @@ public sealed class AriaHealth : MonoBehaviour
 {
     [SerializeField, Min(1f)] private float maxHealth = 100f;
     [SerializeField] private ReflectiveGuardController reflectiveGuard;
+    [SerializeField] private AriaPlayerMotor playerMotor;
+    [SerializeField] private bool dodgeGrantsInvulnerability = true;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth { get; private set; }
@@ -20,6 +22,8 @@ public sealed class AriaHealth : MonoBehaviour
     {
         if (reflectiveGuard == null)
             reflectiveGuard = GetComponent<ReflectiveGuardController>();
+        if (playerMotor == null)
+            playerMotor = GetComponent<AriaPlayerMotor>();
         CurrentHealth = maxHealth;
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
     }
@@ -27,6 +31,9 @@ public sealed class AriaHealth : MonoBehaviour
     public void ReceiveDamage(float amount)
     {
         if (amount <= 0f || IsDefeated)
+            return;
+
+        if (dodgeGrantsInvulnerability && playerMotor != null && playerMotor.IsDodging)
             return;
 
         float multiplier = reflectiveGuard != null ? reflectiveGuard.DamageMultiplier : 1f;
