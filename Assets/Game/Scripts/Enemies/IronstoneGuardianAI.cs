@@ -6,7 +6,8 @@ using UnityEngine;
 /// </summary>
 public enum BossSpecialAttackType
 {
-    GroundSlam
+    GroundSlam,
+    HeavyStrike
 }
 
 [RequireComponent(typeof(CharacterController))]
@@ -37,6 +38,10 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     [SerializeField, Min(0.1f)] private float groundSlamTelegraph = 1.15f;
     [SerializeField, Min(0.1f)] private float groundSlamCooldown = 7f;
     [SerializeField, Range(0f, 1f)] private float specialAttackChance = 0.35f;
+    [SerializeField, Min(0.1f)] private float heavyStrikeRange = 2.8f;
+    [SerializeField, Min(0f)] private float heavyStrikeDamage = 22f;
+    [SerializeField, Min(0.1f)] private float heavyStrikeTelegraph = 0.85f;
+    [SerializeField, Min(0.1f)] private float heavyStrikeCooldown = 5.5f;
 
     [Header("Stagger")]
     [SerializeField, Min(0.1f)] private float staggerDuration = 1.15f;
@@ -53,6 +58,9 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     private float specialWindupTimer;
     private float specialCooldownTimer;
     private float activeSpecialRadius;
+    private float activeSpecialDamage;
+    private float activeSpecialCooldown;
+    private BossSpecialAttackType activeSpecialType;
     private bool attackApplied;
     private bool hasRolledSpecialForCurrentEngagement;
 
@@ -139,11 +147,16 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             {
                 hasRolledSpecialForCurrentEngagement = true;
                 if (Random.value <= specialAttackChance)
-                    BeginGroundSlam();
+                {
+                    if (distance <= heavyStrikeRange && Random.value < 0.5f)
+                        BeginSpecialAttack(BossSpecialAttackType.HeavyStrike);
+                    else
+                        BeginSpecialAttack(BossSpecialAttackType.GroundSlam);
+                }
             }
 
             if (state == State.SpecialAttack)
-                UpdateGroundSlam(dt, flatOffset);
+                UpdateSpecialAttack(dt, flatOffset);
             else if (distance <= attackRange)
             {
                 if (state != State.Attack && cooldownTimer <= 0f)
@@ -189,19 +202,34 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             : groundSlamRadiusPhaseTwo;
     }
 
-    private void BeginGroundSlam()
+    private void BeginSpecialAttack(BossSpecialAttackType attackType)
     {
         state = State.SpecialAttack;
-        activeSpecialRadius = GetGroundSlamRadius();
-        specialWindupTimer = groundSlamTelegraph;
+        activeSpecialType = attackType;
+
+        if (attackType == BossSpecialAttackType.HeavyStrike)
+        {
+            activeSpecialRadius = heavyStrikeRange;
+            activeSpecialDamage = heavyStrikeDamage;
+            activeSpecialCooldown = heavyStrikeCooldown;
+            specialWindupTimer = heavyStrikeTelegraph;
+        }
+        else
+        {
+            activeSpecialRadius = GetGroundSlamRadius();
+            activeSpecialDamage = groundSlamDamage;
+            activeSpecialCooldown = groundSlamCooldown;
+            specialWindupTimer = groundSlamTelegraph;
+        }
+
         attackApplied = false;
         SpecialAttackTelegraphed?.Invoke(
-            BossSpecialAttackType.GroundSlam,
+            activeSpecialType,
             activeSpecialRadius,
             specialWindupTimer);
     }
 
-    private void UpdateGroundSlam(float dt, Vector3 direction)
+    private void UpdateSpecialAttack(float dt, Vector3 direction)
     {
         FaceTarget(direction, dt);
         specialWindupTimer -= dt;
@@ -214,13 +242,13 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             Vector3.Distance(transform.position, target.position) <= activeSpecialRadius)
         {
             float phaseDamage = GetBossDamageMultiplier();
-            targetHealth.ReceiveDamage(groundSlamDamage * phaseDamage);
+            targetHealth.ReceiveDamage(activeSpecialDamage * phaseDamage);
         }
 
-        specialCooldownTimer = groundSlamCooldown;
-        cooldownTimer = Mathf.Max(cooldownTimer, groundSlamCooldown * 0.5f);
+        specialCooldownTimer = activeSpecialCooldown;
+        cooldownTimer = Mathf.Max(cooldownTimer, activeSpecialCooldown * 0.5f);
         state = State.Idle;
-        SpecialAttackResolved?.Invoke(BossSpecialAttackType.GroundSlam);
+        SpecialAttackResolved?.Invoke(activeSpecialType);
     }
 
     private void UpdateAttack(float dt, Vector3 direction)
@@ -309,6 +337,8 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         specialWindupTimer = 0f;
         specialCooldownTimer = 0f;
         activeSpecialRadius = 0f;
+        activeSpecialDamage = 0f;
+        activeSpecialCooldown = 0f;
         hasRolledSpecialForCurrentEngagement = false;
         attackApplied = false;
         enabled = true;
