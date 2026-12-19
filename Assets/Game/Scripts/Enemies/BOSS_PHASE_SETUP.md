@@ -63,6 +63,19 @@ The existing IronstoneGuardianAI can select one special attack per close-range e
 - GuardianAnimatorBridge forwards the warning to Animator parameters: SpecialAttackType (0 = none, 1 = Ground Slam, 2 = Heavy Strike) and SpecialAttackTelegraph (Trigger).
 - A visible ground warning ring/decal is not generated automatically. It still needs a Unity scene object and a small visual controller subscribed to the telegraph event. Animation clips and transitions also need to be authored.
 
+## Ground warning indicator setup
+
+1. Create a separate scene GameObject for a flat circular ring/decal mesh. Use a transparent material whose shader supports the color property used by your render pipeline.
+2. Keep the warning visual as a separate root object, not as a child of the moving boss.
+3. Disable the visual GameObject in the scene before Play Mode.
+4. Add BossAttackWarningIndicator to the same boss GameObject as IronstoneGuardianAI.
+5. Assign the boss AI to Guardian AI, the ring/decal Transform to Warning Visual, and its Renderer to Warning Renderer.
+6. Adjust World Offset so the visual sits just above the floor. Keep the visual mesh centered at its pivot.
+7. Test both attack colors and radii. Ground Slam uses red/orange; Heavy Strike uses yellow.
+8. Confirm the visual hides after the warning, and also hides if the special attack is cancelled by stagger, defeat, or disabling the boss.
+
+The script reuses the assigned visual and MaterialPropertyBlock; it does not instantiate materials or create a mesh at runtime. A suitable ring/decal mesh and transparent material still need to be created or assigned in Unity.
+
 ## Respawn behavior
 
 EnemyHealth.ResetForRespawn restores maximum health and raises HealthChanged. BossPhaseController recalculates the phase from the restored health, returning the boss to phase 1.
@@ -80,7 +93,8 @@ EnemyHealth.ResetForRespawn restores maximum health and raises HealthChanged. Bo
 ## Current limitations
 
 - The two special attacks use simple distance checks; they do not yet include projectile physics, hitbox animation events, or multi-target overlap damage.
-- Visible ground warning markers and actual special-attack animation clips still need Unity scene setup.
+- The warning indicator script is committed, but the ring/decal mesh, transparent material, and scene references still need Unity setup.
+- Actual special-attack animation clips still need to be authored and connected in the Animator.
 - No phase transition cutscene or UI announcement yet; the event is available for future UI.
 - The phase controller modifies only the existing IronstoneGuardianAI behavior.
 - Code has been committed and source-verified, but has not been compiled or run in Unity in this workflow.
