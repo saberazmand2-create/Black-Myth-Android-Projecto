@@ -12,12 +12,25 @@ public sealed class ReflectiveGuardController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float duration = 1.2f;
     [SerializeField, Range(0f, 1f)] private float damageReduction = 0.65f;
     [SerializeField, Min(0.1f)] private float cooldown = 5f;
+    [SerializeField, Min(0.05f)] private float parryWindowDuration = 0.22f;
 
     private float activeTimer;
+    private float parryTimer;
     private float cooldownTimer;
 
     public bool IsActive => activeTimer > 0f;
+    public bool IsParryWindowActive => IsActive && parryTimer > 0f;
     public float DamageMultiplier => IsActive ? 1f - damageReduction : 1f;
+
+    /// <summary>Consumes the one-time precision window after a valid incoming hit.</summary>
+    public bool TryConsumeParryWindow()
+    {
+        if (!IsParryWindowActive)
+            return false;
+
+        parryTimer = 0f;
+        return true;
+    }
 
     private void Awake()
     {
@@ -29,6 +42,7 @@ public sealed class ReflectiveGuardController : MonoBehaviour
     {
         float dt = Time.deltaTime;
         activeTimer = Mathf.Max(0f, activeTimer - dt);
+        parryTimer = Mathf.Max(0f, parryTimer - dt);
         cooldownTimer = Mathf.Max(0f, cooldownTimer - dt);
 
         if (playerInput != null && playerInput.ConsumeGuardPressed())
@@ -41,6 +55,7 @@ public sealed class ReflectiveGuardController : MonoBehaviour
             return false;
 
         activeTimer = duration;
+        parryTimer = parryWindowDuration;
         cooldownTimer = cooldown;
         return true;
     }
