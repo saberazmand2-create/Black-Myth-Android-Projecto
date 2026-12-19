@@ -146,6 +146,16 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         enabled = false;
     }
 
+    public void ResetForRespawn()
+    {
+        state = State.Idle;
+        verticalVelocity = 0f;
+        cooldownTimer = 0f;
+        windupTimer = 0f;
+        attackApplied = false;
+        enabled = true;
+    }
+
     public void SetTarget(Transform newTarget, AriaHealth health)
     {
         target = newTarget;
