@@ -30,6 +30,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
 
     private CharacterController controller;
     private EnemyHealth enemyHealth;
+    private BossPoiseController bossPoise;
     private State state = State.Idle;
     private float verticalVelocity;
     private float cooldownTimer;
@@ -46,6 +47,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         enemyHealth = GetComponent<EnemyHealth>();
+        bossPoise = GetComponent<BossPoiseController>();
         if (enemyHealth != null)
         {
             enemyHealth.Defeated += HandleDefeated;
@@ -175,7 +177,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             return;
 
         state = State.Staggered;
-        staggerTimer = staggerDuration;
+        staggerTimer = bossPoise != null ? bossPoise.BreakDuration : staggerDuration;
         windupTimer = 0f;
         attackApplied = false;
         cooldownTimer = Mathf.Max(cooldownTimer, staggerDuration);
