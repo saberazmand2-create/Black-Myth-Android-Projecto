@@ -28,7 +28,7 @@ public sealed class AriaPlayerMotor : MonoBehaviour
     private float dodgeCooldownTimer;
     private Vector3 dodgeDirection;
 
-    public bool IsDodging => dodgeTimer > 0f;
+    public bool IsDodging => dodgeTimer > 0f;\n    public bool IsGrounded => controller != null && controller.isGrounded;
 
     private void Awake()
     {
