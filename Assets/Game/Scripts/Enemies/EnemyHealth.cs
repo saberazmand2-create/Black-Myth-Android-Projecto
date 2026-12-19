@@ -21,6 +21,7 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
 
     public event Action<float, float> HealthChanged;
     public event Action HitReceived;
+    public event Action<float> HitReceivedWithDamage;
     public event Action StaggerChanged;
     public event Action StaggerTriggered;
     public event Action Defeated;
@@ -121,6 +122,7 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
         else if (CurrentHealth < previousHealth)
         {
             HitReceived?.Invoke();
+            HitReceivedWithDamage?.Invoke(amount);
         }
     }
 }
