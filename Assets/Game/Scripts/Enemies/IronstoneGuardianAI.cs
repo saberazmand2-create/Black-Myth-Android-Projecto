@@ -4,12 +4,12 @@ using UnityEngine;
 /// Lightweight prototype AI: idle, pursue, attack, and staggered states.
 /// Uses CharacterController movement and does not require NavMesh.
 /// </summary>
-[RequireComponent(typeof(CharacterController))]
 public enum BossSpecialAttackType
 {
     GroundSlam
 }
 
+[RequireComponent(typeof(CharacterController))]
 public sealed class IronstoneGuardianAI : MonoBehaviour
 {
     private enum State { Idle, Pursue, Attack, SpecialAttack, Staggered, Defeated }
@@ -54,6 +54,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     private float specialCooldownTimer;
     private float activeSpecialRadius;
     private bool attackApplied;
+    private bool hasRolledSpecialForCurrentEngagement;
 
     public event System.Action<BossSpecialAttackType, float, float> SpecialAttackTelegraphed;
     public event System.Action<BossSpecialAttackType> SpecialAttackResolved;
@@ -121,17 +122,25 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         if (distance > detectionRange)
         {
             state = State.Idle;
+            hasRolledSpecialForCurrentEngagement = false;
             ApplyGravity(dt);
             return;
         }
+
+        if (distance > GetGroundSlamRadius())
+            hasRolledSpecialForCurrentEngagement = false;
 
         float specialTriggerRange = GetGroundSlamRadius();
         if (distance <= Mathf.Max(attackRange, specialTriggerRange))
         {
             if (state != State.Attack && state != State.SpecialAttack &&
-                specialCooldownTimer <= 0f && CanUseSpecialAttack() &&
-                Random.value <= specialAttackChance)
-                BeginGroundSlam();
+                !hasRolledSpecialForCurrentEngagement &&
+                specialCooldownTimer <= 0f && CanUseSpecialAttack())
+            {
+                hasRolledSpecialForCurrentEngagement = true;
+                if (Random.value <= specialAttackChance)
+                    BeginGroundSlam();
+            }
 
             if (state == State.SpecialAttack)
                 UpdateGroundSlam(dt, flatOffset);
@@ -146,7 +155,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
                     FaceTarget(flatOffset, dt);
             }
             else
-                FaceTarget(flatOffset, dt);
+                MoveTowards(flatOffset, dt);
 
             ApplyGravity(dt);
             return;
@@ -300,6 +309,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         specialWindupTimer = 0f;
         specialCooldownTimer = 0f;
         activeSpecialRadius = 0f;
+        hasRolledSpecialForCurrentEngagement = false;
         attackApplied = false;
         enabled = true;
     }
