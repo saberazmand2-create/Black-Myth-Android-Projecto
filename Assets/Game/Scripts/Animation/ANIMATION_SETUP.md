@@ -9,14 +9,16 @@ Create these parameters with the exact spelling and type:
 - IsGrounded — Bool
 - IsDodging — Bool
 - IsAttacking — Bool
+- IsGuarding — Bool
 - AttackStep — Int
 - Jump — Trigger
 
 Suggested first transitions:
 - Idle/Locomotion driven by MoveSpeed.
 - Jump/Fall/Land driven by IsGrounded and Jump.
-- Dodge driven by IsDodging.
-- Staff attack states selected by AttackStep while IsAttacking is true.
+- Dodge driven by IsDodging. Use a short dodge clip and return to locomotion when IsDodging becomes false.
+- Staff attack states selected by AttackStep while IsAttacking is true. Use three distinct attack states or a blend/state routing setup for combo steps 1–3.
+- Guard state entered while IsGuarding is true and exited when it becomes false.
 
 ## Guardian Animator parameters
 Create:
@@ -36,6 +38,6 @@ Suggested transitions:
 - Assign gameplay references if they are not found in parent objects.
 
 ## Current limitation
-The bridges only send parameters. Actual animation clips, Avatar setup, transitions,
+The bridges only send parameters. AriaAnimatorBridge now sends IsGuarding from ReflectiveGuardController.IsActive. Actual animation clips, Avatar setup, transitions,
 blend trees, animation events, and visual testing still need to be created in Unity.
 No proprietary game animations or Black Myth: Wukong assets are included.
