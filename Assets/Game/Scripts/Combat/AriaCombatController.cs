@@ -18,6 +18,7 @@ public sealed class AriaCombatController : MonoBehaviour
     [SerializeField, Min(0.05f)] private float attackDuration = 0.48f;
     [SerializeField, Min(0f)] private float hitMoment = 0.18f;
     [SerializeField, Min(0f)] private float comboInputWindow = 0.34f;
+    [SerializeField, Min(0f)] private float comboInputPreBuffer = 0.08f;
     [SerializeField, Min(0f)] private float comboResetDelay = 0.9f;
     [SerializeField, Min(0f)] private float energyCostPerAttack = 0f;
 
@@ -33,6 +34,7 @@ public sealed class AriaCombatController : MonoBehaviour
     private bool attacking;
     private bool hitApplied;
     private bool bufferedAttack;
+    private bool comboChainFinished;
 
     public int CurrentComboStep => comboIndex + 1;
     public bool IsAttacking => attacking;
@@ -60,9 +62,19 @@ public sealed class AriaCombatController : MonoBehaviour
         if (playerInput != null && playerInput.ConsumeAttackPressed())
         {
             if (attacking)
-                bufferedAttack = true;
+            {
+                float bufferStart = Mathf.Max(
+                    0f, attackDuration - comboInputWindow - comboInputPreBuffer);
+
+                // Accept one buffered press only during the combo window or its short pre-buffer.
+                if (!comboChainFinished && attackTimer >= bufferStart &&
+                    attackTimer <= attackDuration)
+                    bufferedAttack = true;
+            }
             else
+            {
                 TryStartAttack();
+            }
         }
 
         if (!attacking)
@@ -81,8 +93,15 @@ public sealed class AriaCombatController : MonoBehaviour
         {
             attacking = false;
 
-            if (bufferedAttack && comboIndex < comboDamage.Length - 1 &&
-                timeSinceLastAttack <= comboResetDelay)
+            if (comboChainFinished)
+            {
+                // The final strike ends the chain; the next manual attack starts at step one.
+                comboIndex = 0;
+                comboChainFinished = false;
+                bufferedAttack = false;
+            }
+            else if (bufferedAttack && comboIndex < comboDamage.Length - 1 &&
+                     timeSinceLastAttack <= comboResetDelay)
             {
                 bufferedAttack = false;
                 TryStartAttack();
@@ -109,6 +128,8 @@ public sealed class AriaCombatController : MonoBehaviour
         attacking = true;
         attackTimer = 0f;
         hitApplied = false;
+        bufferedAttack = false;
+        comboChainFinished = false;
         timeSinceLastAttack = 0f;
         hitThisStrike.Clear();
     }
@@ -171,7 +192,7 @@ public sealed class AriaCombatController : MonoBehaviour
         if (comboIndex < comboDamage.Length - 1)
             comboIndex++;
         else
-            comboIndex = 0;
+            comboChainFinished = true;
     }
 
     private void OnDrawGizmosSelected()
