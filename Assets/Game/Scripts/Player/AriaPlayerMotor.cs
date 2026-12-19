@@ -120,6 +120,14 @@ public sealed class AriaPlayerMotor : MonoBehaviour
         controller.Move(velocity * deltaTime);
     }
 
+    public void ResetMotionState()
+    {
+        verticalVelocity = 0f;
+        dodgeTimer = 0f;
+        dodgeCooldownTimer = 0f;
+        dodgeDirection = Vector3.zero;
+    }
+
     public void SetCameraTransform(Transform value)
     {
         cameraTransform = value;
