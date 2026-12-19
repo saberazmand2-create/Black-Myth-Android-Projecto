@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The boss phase system changes the existing Ironstone Guardian prototype's combat pressure according to its remaining health. It currently has three phases and does not create new attack animations or special attack moves.
+The boss phase system changes the existing Ironstone Guardian prototype's combat pressure according to its remaining health. Phase 2 and Phase 3 unlock two telegraphed special attacks: Ground Slam and Heavy Strike.
 
 ## Required components
 
@@ -47,6 +47,22 @@ A future boss HUD or phase announcement can subscribe to PhaseChanged. Do not po
 
 The existing poise UI should continue reading BossPoiseController.CurrentPoise and MaxPoise. Health UI should read EnemyHealth.
 
+## Special attacks
+
+The existing IronstoneGuardianAI can select one special attack per close-range engagement after Phase 2 is reached.
+
+| Attack | Default warning | Effective range | Base damage | Cooldown |
+|---|---:|---:|---:|---:|
+| Ground Slam | 1.15 s | 3.8 m in Phase 2; 4.8 m in Phase 3 | 18 | 7 s |
+| Heavy Strike | 0.85 s | 2.8 m | 22 | 5.5 s |
+
+- The special attack selection chance defaults to 35% for each new engagement.
+- The player only receives damage if still within the selected attack's range when the warning ends. Moving out of range avoids that hit.
+- Phase damage multipliers from BossPhaseController also apply to special attack damage.
+- SpecialAttackTelegraphed(attackType, radius, warningSeconds) is raised when a warning begins. SpecialAttackResolved(attackType) is raised after the attack resolves.
+- GuardianAnimatorBridge forwards the warning to Animator parameters: SpecialAttackType (0 = none, 1 = Ground Slam, 2 = Heavy Strike) and SpecialAttackTelegraph (Trigger).
+- A visible ground warning ring/decal is not generated automatically. It still needs a Unity scene object and a small visual controller subscribed to the telegraph event. Animation clips and transitions also need to be authored.
+
 ## Respawn behavior
 
 EnemyHealth.ResetForRespawn restores maximum health and raises HealthChanged. BossPhaseController recalculates the phase from the restored health, returning the boss to phase 1.
@@ -63,7 +79,8 @@ EnemyHealth.ResetForRespawn restores maximum health and raises HealthChanged. Bo
 
 ## Current limitations
 
-- No unique phase-specific attack patterns, projectiles, area attacks, or animations yet.
+- The two special attacks use simple distance checks; they do not yet include projectile physics, hitbox animation events, or multi-target overlap damage.
+- Visible ground warning markers and actual special-attack animation clips still need Unity scene setup.
 - No phase transition cutscene or UI announcement yet; the event is available for future UI.
 - The phase controller modifies only the existing IronstoneGuardianAI behavior.
 - Code has been committed and source-verified, but has not been compiled or run in Unity in this workflow.
