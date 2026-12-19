@@ -14,12 +14,31 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
     private static readonly int IsMoving = Animator.StringToHash("IsMoving");
     private static readonly int IsAttacking = Animator.StringToHash("IsAttacking");
     private static readonly int IsDefeated = Animator.StringToHash("IsDefeated");
+    private static readonly int Hit = Animator.StringToHash("Hit");
 
     private void Awake()
     {
         animator = GetComponent<Animator>();
         if (guardianAI == null) guardianAI = GetComponentInParent<IronstoneGuardianAI>();
         if (enemyHealth == null) enemyHealth = GetComponentInParent<EnemyHealth>();
+    }
+
+    private void OnEnable()
+    {
+        if (enemyHealth != null)
+            enemyHealth.HitReceived += HandleHitReceived;
+    }
+
+    private void OnDisable()
+    {
+        if (enemyHealth != null)
+            enemyHealth.HitReceived -= HandleHitReceived;
+    }
+
+    private void HandleHitReceived()
+    {
+        if (animator != null && animator.isActiveAndEnabled)
+            animator.SetTrigger(Hit);
     }
 
     private void Update()
