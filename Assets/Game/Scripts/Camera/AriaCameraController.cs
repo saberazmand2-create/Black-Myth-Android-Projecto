@@ -21,6 +21,7 @@ public sealed class AriaCameraController : MonoBehaviour
 
     private float yaw;
     private float pitch;
+    private Transform lockTarget;
 
     private void Start()
     {
@@ -38,6 +39,20 @@ public sealed class AriaCameraController : MonoBehaviour
         yaw += look.x * sensitivity;
         pitch -= look.y * sensitivity;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+
+        if (lockTarget != null)
+        {
+            Vector3 direction = lockTarget.position - target.position;
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                Vector3 flatDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
+                float desiredYaw = Mathf.Atan2(flatDirection.x, flatDirection.z) * Mathf.Rad2Deg;
+                float desiredPitch = -Mathf.Atan2(direction.y, flatDirection.magnitude) * Mathf.Rad2Deg;
+                yaw = Mathf.LerpAngle(yaw, desiredYaw, 1f - Mathf.Exp(-positionSharpness * Time.deltaTime));
+                pitch = Mathf.Lerp(pitch, Mathf.Clamp(desiredPitch, minPitch, maxPitch),
+                    1f - Mathf.Exp(-positionSharpness * Time.deltaTime));
+            }
+        }
 
         UpdateCameraPosition(false);
     }
@@ -69,5 +84,15 @@ public sealed class AriaCameraController : MonoBehaviour
     public void SetPlayerInput(AriaPlayerInput value)
     {
         playerInput = value;
+    }
+
+    public void SetLockTarget(Transform value)
+    {
+        lockTarget = value;
+    }
+
+    public void ClearLockTarget()
+    {
+        lockTarget = null;
     }
 }
