@@ -30,6 +30,10 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
     [SerializeField, Min(0f)] private float attackDamage = 10f;
     [SerializeField, Min(0.1f)] private float attackCooldown = 2.0f;
     [SerializeField, Min(0f)] private float attackWindup = 0.55f;
+    [SerializeField, Min(0.1f)] private float normalAttackHitRadius = 1.15f;
+    [SerializeField, Min(0.1f)] private float heavyStrikeHitRadius = 1.45f;
+    [SerializeField] private LayerMask targetLayers = ~0;
+    [SerializeField] private LayerMask obstructionLayers = ~0;
 
     [Header("Special attack: Ground Slam")]
     [SerializeField, Min(0.1f)] private float groundSlamRadiusPhaseTwo = 3.8f;
@@ -64,6 +68,9 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
     private BossSpecialAttackType activeSpecialType;
     private bool attackApplied;
     private bool hasRolledSpecialForCurrentEngagement;
+    private readonly Collider[] targetHitBuffer = new Collider[24];
+    private readonly RaycastHit[] obstructionBuffer = new RaycastHit[24];
+    private bool warnedTargetHitBufferFull;
 
     public event System.Action<float, float> AttackTelegraphed;
     public event System.Action AttackResolved;
@@ -261,8 +268,19 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
             return;
 
         attackApplied = true;
-        if (targetHealth != null &&
-            Vector3.Distance(transform.position, target.position) <= activeSpecialRadius)
+        bool targetHit;
+        if (activeSpecialType == BossSpecialAttackType.HeavyStrike)
+        {
+            Vector3 hitCenter = transform.position + Vector3.up + transform.forward * 0.9f;
+            targetHit = IsTargetInsideHitSphere(hitCenter, heavyStrikeHitRadius, true);
+        }
+        else
+        {
+            Vector3 hitCenter = transform.position + Vector3.up * 0.45f;
+            targetHit = IsTargetInsideHitSphere(hitCenter, activeSpecialRadius, false);
+        }
+
+        if (targetHit)
         {
             float phaseDamage = GetBossDamageMultiplier();
             targetHealth.ReceiveDamage(activeSpecialDamage * phaseDamage, transform);
@@ -283,8 +301,8 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
         if (!attackApplied && windupTimer <= 0f)
         {
             attackApplied = true;
-            if (targetHealth != null &&
-                Vector3.Distance(transform.position, target.position) <= attackRange + 0.35f)
+            Vector3 hitCenter = transform.position + Vector3.up + transform.forward * 0.85f;
+            if (IsTargetInsideHitSphere(hitCenter, normalAttackHitRadius, true))
                 targetHealth.ReceiveDamage(attackDamage * GetBossDamageMultiplier(), transform);
 
             cooldownTimer = Mathf.Max(
@@ -296,6 +314,83 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
                 AttackResolved?.Invoke();
             }
         }
+    }
+
+    private bool IsTargetInsideHitSphere(Vector3 center, float radius, bool requireLineOfSight)
+    {
+        if (targetHealth == null || targetHealth.IsDefeated)
+            return false;
+
+        int hitCount = Physics.OverlapSphereNonAlloc(
+            center,
+            radius,
+            targetHitBuffer,
+            targetLayers,
+            QueryTriggerInteraction.Ignore);
+
+        if (hitCount >= targetHitBuffer.Length && !warnedTargetHitBufferFull)
+        {
+            warnedTargetHitBufferFull = true;
+            Debug.LogWarning(
+                "Guardian target-hit buffer is full. Increase its capacity if target colliders are being missed.",
+                this);
+        }
+
+        bool targetFound = false;
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider hitCollider = targetHitBuffer[i];
+            if (hitCollider == null)
+                continue;
+
+            AriaHealth hitHealth = hitCollider.GetComponentInParent<AriaHealth>();
+            if (hitHealth == targetHealth)
+            {
+                targetFound = true;
+                break;
+            }
+        }
+
+        if (!targetFound)
+            return false;
+
+        if (!requireLineOfSight)
+            return true;
+
+        Vector3 origin = transform.position + Vector3.up;
+        Vector3 targetPoint = targetHealth.transform.position + Vector3.up * 0.9f;
+        Vector3 toTarget = targetPoint - origin;
+        float targetDistance = toTarget.magnitude;
+
+        if (targetDistance <= 0.05f)
+            return true;
+
+        int obstructionCount = Physics.RaycastNonAlloc(
+            origin,
+            toTarget / targetDistance,
+            obstructionBuffer,
+            targetDistance,
+            obstructionLayers,
+            QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < obstructionCount; i++)
+        {
+            Collider obstruction = obstructionBuffer[i].collider;
+            if (obstruction == null)
+                continue;
+
+            Transform obstructionTransform = obstruction.transform;
+            if (obstructionTransform == transform || obstructionTransform.IsChildOf(transform))
+                continue;
+
+            if (obstruction.GetComponentInParent<AriaHealth>() == targetHealth)
+                continue;
+
+            if (obstructionBuffer[i].distance < targetDistance - 0.1f)
+                return false;
+        }
+
+        return true;
     }
 
     private void MoveTowards(Vector3 direction, float dt)
@@ -428,5 +523,11 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
         Gizmos.DrawWireSphere(transform.position, detectionRange);
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, attackRange);
+        Gizmos.color = Color.magenta;
+        Vector3 normalHitCenter = transform.position + Vector3.up + transform.forward * 0.85f;
+        Gizmos.DrawWireSphere(normalHitCenter, normalAttackHitRadius);
+        Gizmos.color = Color.cyan;
+        Vector3 heavyHitCenter = transform.position + Vector3.up + transform.forward * 0.9f;
+        Gizmos.DrawWireSphere(heavyHitCenter, heavyStrikeHitRadius);
     }
 }
