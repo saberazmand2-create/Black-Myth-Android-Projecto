@@ -1,8 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Maps the Guardian AI state to Animator parameters.
-/// Animation Controller parameters are documented in ANIMATION_SETUP.md.
+/// Maps the Guardian AI and health states to Animator parameters.
 /// </summary>
 [RequireComponent(typeof(Animator))]
 public sealed class GuardianAnimatorBridge : MonoBehaviour
@@ -13,6 +12,7 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
     private Animator animator;
     private static readonly int IsMoving = Animator.StringToHash("IsMoving");
     private static readonly int IsAttacking = Animator.StringToHash("IsAttacking");
+    private static readonly int IsStaggered = Animator.StringToHash("IsStaggered");
     private static readonly int IsDefeated = Animator.StringToHash("IsDefeated");
     private static readonly int Hit = Animator.StringToHash("Hit");
 
@@ -49,6 +49,7 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
                         (guardianAI != null && guardianAI.IsDefeated);
 
         animator.SetBool(IsDefeated, defeated);
+        animator.SetBool(IsStaggered, guardianAI != null && guardianAI.IsStaggered);
         animator.SetBool(IsAttacking, guardianAI != null && guardianAI.IsAttacking);
         animator.SetBool(IsMoving, guardianAI != null && guardianAI.IsMoving);
     }
