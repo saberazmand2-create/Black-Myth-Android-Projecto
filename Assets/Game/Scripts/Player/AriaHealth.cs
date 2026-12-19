@@ -16,6 +16,7 @@ public sealed class AriaHealth : MonoBehaviour
     public bool IsDefeated => CurrentHealth <= 0f;
 
     public event Action<float, float> HealthChanged;
+    public event Action HitReceived;
     public event Action Defeated;
 
     private void Awake()
@@ -37,11 +38,14 @@ public sealed class AriaHealth : MonoBehaviour
             return;
 
         float multiplier = reflectiveGuard != null ? reflectiveGuard.DamageMultiplier : 1f;
+        float previousHealth = CurrentHealth;
         CurrentHealth = Mathf.Max(0f, CurrentHealth - amount * multiplier);
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
 
         if (IsDefeated)
             Defeated?.Invoke();
+        else if (CurrentHealth < previousHealth)
+            HitReceived?.Invoke();
     }
 
     public void RestoreHealth(float amount)
