@@ -11,7 +11,7 @@ public enum BossSpecialAttackType
 }
 
 [RequireComponent(typeof(CharacterController))]
-public sealed class IronstoneGuardianAI : MonoBehaviour
+public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
 {
     private enum State { Idle, Pursue, Attack, SpecialAttack, Staggered, Defeated }
 
@@ -45,6 +45,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
 
     [Header("Stagger")]
     [SerializeField, Min(0.1f)] private float staggerDuration = 1.15f;
+    [SerializeField, Min(0.1f)] private float parryStaggerDuration = 1.25f;
 
     private CharacterController controller;
     private EnemyHealth enemyHealth;
@@ -258,7 +259,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             Vector3.Distance(transform.position, target.position) <= activeSpecialRadius)
         {
             float phaseDamage = GetBossDamageMultiplier();
-            targetHealth.ReceiveDamage(activeSpecialDamage * phaseDamage);
+            targetHealth.ReceiveDamage(activeSpecialDamage * phaseDamage, transform);
         }
 
         specialCooldownTimer = activeSpecialCooldown;
@@ -277,7 +278,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             attackApplied = true;
             if (targetHealth != null &&
                 Vector3.Distance(transform.position, target.position) <= attackRange + 0.35f)
-                targetHealth.ReceiveDamage(attackDamage * GetBossDamageMultiplier());
+                targetHealth.ReceiveDamage(attackDamage * GetBossDamageMultiplier(), transform);
 
             cooldownTimer = attackCooldown * GetBossCooldownMultiplier();
             state = State.Idle;
@@ -343,6 +344,21 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         CancelSpecialAttackIfActive();
         state = State.Staggered;
         staggerTimer = bossPoise != null ? bossPoise.BreakDuration : staggerDuration;
+        windupTimer = 0f;
+        specialWindupTimer = 0f;
+        attackApplied = false;
+        cooldownTimer = Mathf.Max(cooldownTimer, staggerTimer);
+    }
+
+    /// <summary>Interrupts the current attack after Aria lands a timed parry.</summary>
+    public void OnParried(Transform parryingPlayer)
+    {
+        if (IsDefeated || state == State.Staggered)
+            return;
+
+        CancelSpecialAttackIfActive();
+        state = State.Staggered;
+        staggerTimer = parryStaggerDuration;
         windupTimer = 0f;
         specialWindupTimer = 0f;
         attackApplied = false;
