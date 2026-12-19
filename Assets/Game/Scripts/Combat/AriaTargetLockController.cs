@@ -28,6 +28,14 @@ public sealed class AriaTargetLockController : MonoBehaviour
     {
         if (gameplayCamera == null)
             gameplayCamera = Camera.main;
+
+        if (cameraController == null && gameplayCamera != null)
+            cameraController = gameplayCamera.GetComponent<AriaCameraController>();
+    }
+
+    private void OnDisable()
+    {
+        ClearTarget();
     }
 
     private void Update()
@@ -127,15 +135,32 @@ public sealed class AriaTargetLockController : MonoBehaviour
 
     private void SetTarget(EnemyHealth enemy)
     {
+        if (!IsValid(enemy) || currentTarget == enemy)
+            return;
+
+        UnsubscribeFromCurrentTarget();
         currentTarget = enemy;
+        currentTarget.Defeated += HandleCurrentTargetDefeated;
+
         if (cameraController != null)
             cameraController.SetLockTarget(enemy.transform);
         TargetChanged?.Invoke(enemy);
     }
 
+    private void HandleCurrentTargetDefeated()
+    {
+        ClearTarget();
+    }
+
+    private void UnsubscribeFromCurrentTarget()
+    {
+        if (currentTarget != null)
+            currentTarget.Defeated -= HandleCurrentTargetDefeated;
+    }
+
     private bool IsValid(EnemyHealth enemy)
     {
-        return enemy != null && !enemy.IsDefeated &&
+        return enemy != null && enemy.gameObject.activeInHierarchy && !enemy.IsDefeated &&
                Vector3.Distance(transform.position, enemy.transform.position) <= maxLockDistance;
     }
 }
