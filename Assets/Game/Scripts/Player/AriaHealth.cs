@@ -7,6 +7,7 @@ using UnityEngine;
 public sealed class AriaHealth : MonoBehaviour
 {
     [SerializeField, Min(1f)] private float maxHealth = 100f;
+    [SerializeField] private ReflectiveGuardController reflectiveGuard;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth { get; private set; }
@@ -17,6 +18,8 @@ public sealed class AriaHealth : MonoBehaviour
 
     private void Awake()
     {
+        if (reflectiveGuard == null)
+            reflectiveGuard = GetComponent<ReflectiveGuardController>();
         CurrentHealth = maxHealth;
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
     }
@@ -26,7 +29,8 @@ public sealed class AriaHealth : MonoBehaviour
         if (amount <= 0f || IsDefeated)
             return;
 
-        CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
+        float multiplier = reflectiveGuard != null ? reflectiveGuard.DamageMultiplier : 1f;
+        CurrentHealth = Mathf.Max(0f, CurrentHealth - amount * multiplier);
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
 
         if (IsDefeated)
