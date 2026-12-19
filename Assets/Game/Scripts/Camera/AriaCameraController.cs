@@ -32,10 +32,10 @@ public sealed class AriaCameraController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (target == null || playerInput == null)
+        if (target == null)
             return;
 
-        Vector2 look = playerInput.ConsumeLookDelta();
+        Vector2 look = playerInput != null ? playerInput.ConsumeLookDelta() : Vector2.zero;
         yaw += look.x * sensitivity;
         pitch -= look.y * sensitivity;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
