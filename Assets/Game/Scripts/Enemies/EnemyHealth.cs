@@ -11,6 +11,7 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable
     public bool IsDefeated => CurrentHealth <= 0f;
 
     public event Action<float, float> HealthChanged;
+    public event Action HitReceived;
     public event Action Defeated;
 
     private void Awake()
@@ -30,6 +31,7 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable
     {
         if (amount <= 0f || IsDefeated) return;
 
+        float previousHealth = CurrentHealth;
         CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
 
@@ -37,6 +39,10 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable
         {
             Defeated?.Invoke();
             gameObject.SetActive(false);
+        }
+        else if (CurrentHealth < previousHealth)
+        {
+            HitReceived?.Invoke();
         }
     }
 }
