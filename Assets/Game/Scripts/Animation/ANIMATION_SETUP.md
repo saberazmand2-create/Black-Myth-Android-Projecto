@@ -12,6 +12,8 @@ Create these parameters with the exact spelling and type:
 - IsGuarding — Bool
 - AttackStep — Int
 - Jump — Trigger
+- Hit — Trigger
+- IsDefeated — Bool
 
 Suggested first transitions:
 - Idle/Locomotion driven by MoveSpeed.
@@ -23,17 +25,21 @@ Suggested first transitions:
 - Set each attack state's clip length and transition timing to match the Combat component's attackDuration. Tune hitMoment to the visible contact point in that clip, and keep comboInputWindow plus comboInputPreBuffer inside the intended late portion of the swing.
 - Until real clips are assigned and tested, the default timing values are placeholders rather than validated animation timings.
 - Guard state entered while IsGuarding is true and exited when it becomes false.
+- Hit Reaction entered by the Hit trigger after a non-lethal damage event. Give this transition suitable priority over locomotion/attack/guard states, then return according to the current gameplay parameters.
+- Defeat entered when IsDefeated becomes true. This should take priority over Hit Reaction.
 
 ## Guardian Animator parameters
 Create:
 - IsMoving — Bool
 - IsAttacking — Bool
 - IsDefeated — Bool
+- Hit — Trigger
 
 Suggested transitions:
 - Idle to locomotion when IsMoving is true.
 - Locomotion to attack when IsAttacking is true.
-- Any suitable state to defeat when IsDefeated is true.
+- Any suitable state to Hit Reaction when Hit is triggered; return to locomotion or attack according to the AI state.
+- Any suitable state to defeat when IsDefeated is true, with defeat taking priority over Hit Reaction.
 
 ## Placement
 - Put AriaAnimatorBridge on the GameObject that owns Aria's Animator, or assign
@@ -43,5 +49,5 @@ Suggested transitions:
 
 ## Current limitation
 The bridges only send parameters. AriaAnimatorBridge now sends IsGuarding from ReflectiveGuardController.IsActive. Actual animation clips, Avatar setup, transitions,
-blend trees, animation events, and visual testing still need to be created in Unity.
+blend trees, animation events, and visual testing still need to be created in Unity. Hit triggers are emitted only for non-lethal damage. The current EnemyHealth disables a defeated enemy immediately, so its defeat animation cannot play yet; that needs a separate defeat-delay/lifecycle stage.
 No proprietary game animations or Black Myth: Wukong assets are included.
