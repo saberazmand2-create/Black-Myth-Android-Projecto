@@ -5,9 +5,14 @@ using UnityEngine;
 /// Uses CharacterController movement and does not require NavMesh.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
+public enum BossSpecialAttackType
+{
+    GroundSlam
+}
+
 public sealed class IronstoneGuardianAI : MonoBehaviour
 {
-    private enum State { Idle, Pursue, Attack, Staggered, Defeated }
+    private enum State { Idle, Pursue, Attack, SpecialAttack, Staggered, Defeated }
 
     [Header("Target")]
     [SerializeField] private Transform target;
@@ -25,6 +30,14 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     [SerializeField, Min(0.1f)] private float attackCooldown = 2.0f;
     [SerializeField, Min(0f)] private float attackWindup = 0.55f;
 
+    [Header("Special attack: Ground Slam")]
+    [SerializeField, Min(0.1f)] private float groundSlamRadiusPhaseTwo = 3.8f;
+    [SerializeField, Min(0.1f)] private float groundSlamRadiusPhaseThree = 4.8f;
+    [SerializeField, Min(0f)] private float groundSlamDamage = 18f;
+    [SerializeField, Min(0.1f)] private float groundSlamTelegraph = 1.15f;
+    [SerializeField, Min(0.1f)] private float groundSlamCooldown = 7f;
+    [SerializeField, Range(0f, 1f)] private float specialAttackChance = 0.35f;
+
     [Header("Stagger")]
     [SerializeField, Min(0.1f)] private float staggerDuration = 1.15f;
 
@@ -37,11 +50,17 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     private float cooldownTimer;
     private float windupTimer;
     private float staggerTimer;
+    private float specialWindupTimer;
+    private float specialCooldownTimer;
+    private float activeSpecialRadius;
     private bool attackApplied;
+
+    public event System.Action<BossSpecialAttackType, float, float> SpecialAttackTelegraphed;
+    public event System.Action<BossSpecialAttackType> SpecialAttackResolved;
 
     public bool IsDefeated => state == State.Defeated;
     public bool IsMoving => state == State.Pursue;
-    public bool IsAttacking => state == State.Attack;
+    public bool IsAttacking => state == State.Attack || state == State.SpecialAttack;
     public bool IsStaggered => state == State.Staggered;
 
     private void Awake()
@@ -86,6 +105,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             return;
 
         cooldownTimer = Mathf.Max(0f, cooldownTimer - dt);
+        specialCooldownTimer = Mathf.Max(0f, specialCooldownTimer - dt);
 
         Vector3 flatOffset = target.position - transform.position;
         flatOffset.y = 0f;
@@ -105,13 +125,26 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             return;
         }
 
-        if (distance <= attackRange)
+        float specialTriggerRange = GetGroundSlamRadius();
+        if (distance <= Mathf.Max(attackRange, specialTriggerRange))
         {
-            if (state != State.Attack && cooldownTimer <= 0f)
-                BeginAttack();
+            if (state != State.Attack && state != State.SpecialAttack &&
+                specialCooldownTimer <= 0f && CanUseSpecialAttack() &&
+                Random.value <= specialAttackChance)
+                BeginGroundSlam();
 
-            if (state == State.Attack)
-                UpdateAttack(dt, flatOffset);
+            if (state == State.SpecialAttack)
+                UpdateGroundSlam(dt, flatOffset);
+            else if (distance <= attackRange)
+            {
+                if (state != State.Attack && cooldownTimer <= 0f)
+                    BeginAttack();
+
+                if (state == State.Attack)
+                    UpdateAttack(dt, flatOffset);
+                else
+                    FaceTarget(flatOffset, dt);
+            }
             else
                 FaceTarget(flatOffset, dt);
 
@@ -130,6 +163,55 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         float windupMultiplier = bossPhases != null ? bossPhases.AttackWindupMultiplier : 1f;
         windupTimer = attackWindup * windupMultiplier;
         attackApplied = false;
+    }
+
+    private bool CanUseSpecialAttack()
+    {
+        return bossPhases != null && bossPhases.CurrentPhase >= 2;
+    }
+
+    private float GetGroundSlamRadius()
+    {
+        if (bossPhases == null || bossPhases.CurrentPhase < 2)
+            return 0f;
+
+        return bossPhases.CurrentPhase >= 3
+            ? groundSlamRadiusPhaseThree
+            : groundSlamRadiusPhaseTwo;
+    }
+
+    private void BeginGroundSlam()
+    {
+        state = State.SpecialAttack;
+        activeSpecialRadius = GetGroundSlamRadius();
+        specialWindupTimer = groundSlamTelegraph;
+        attackApplied = false;
+        SpecialAttackTelegraphed?.Invoke(
+            BossSpecialAttackType.GroundSlam,
+            activeSpecialRadius,
+            specialWindupTimer);
+    }
+
+    private void UpdateGroundSlam(float dt, Vector3 direction)
+    {
+        FaceTarget(direction, dt);
+        specialWindupTimer -= dt;
+
+        if (attackApplied || specialWindupTimer > 0f)
+            return;
+
+        attackApplied = true;
+        if (targetHealth != null &&
+            Vector3.Distance(transform.position, target.position) <= activeSpecialRadius)
+        {
+            float phaseDamage = GetBossDamageMultiplier();
+            targetHealth.ReceiveDamage(groundSlamDamage * phaseDamage);
+        }
+
+        specialCooldownTimer = groundSlamCooldown;
+        cooldownTimer = Mathf.Max(cooldownTimer, groundSlamCooldown * 0.5f);
+        state = State.Idle;
+        SpecialAttackResolved?.Invoke(BossSpecialAttackType.GroundSlam);
     }
 
     private void UpdateAttack(float dt, Vector3 direction)
@@ -197,6 +279,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         state = State.Staggered;
         staggerTimer = bossPoise != null ? bossPoise.BreakDuration : staggerDuration;
         windupTimer = 0f;
+        specialWindupTimer = 0f;
         attackApplied = false;
         cooldownTimer = Mathf.Max(cooldownTimer, staggerTimer);
     }
@@ -214,6 +297,9 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         cooldownTimer = 0f;
         windupTimer = 0f;
         staggerTimer = 0f;
+        specialWindupTimer = 0f;
+        specialCooldownTimer = 0f;
+        activeSpecialRadius = 0f;
         attackApplied = false;
         enabled = true;
     }
