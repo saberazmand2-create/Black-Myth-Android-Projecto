@@ -1,13 +1,13 @@
 using UnityEngine;
 
 /// <summary>
-/// Lightweight prototype AI: idle, pursue, and close-range attack.
+/// Lightweight prototype AI: idle, pursue, attack, and staggered states.
 /// Uses CharacterController movement and does not require NavMesh.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public sealed class IronstoneGuardianAI : MonoBehaviour
 {
-    private enum State { Idle, Pursue, Attack, Defeated }
+    private enum State { Idle, Pursue, Attack, Staggered, Defeated }
 
     [Header("Target")]
     [SerializeField] private Transform target;
@@ -25,35 +25,62 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     [SerializeField, Min(0.1f)] private float attackCooldown = 2.0f;
     [SerializeField, Min(0f)] private float attackWindup = 0.55f;
 
+    [Header("Stagger")]
+    [SerializeField, Min(0.1f)] private float staggerDuration = 1.15f;
+
     private CharacterController controller;
     private EnemyHealth enemyHealth;
     private State state = State.Idle;
     private float verticalVelocity;
     private float cooldownTimer;
     private float windupTimer;
+    private float staggerTimer;
     private bool attackApplied;
 
     public bool IsDefeated => state == State.Defeated;
     public bool IsMoving => state == State.Pursue;
     public bool IsAttacking => state == State.Attack;
+    public bool IsStaggered => state == State.Staggered;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
         enemyHealth = GetComponent<EnemyHealth>();
-        if (enemyHealth != null) enemyHealth.Defeated += HandleDefeated;
+        if (enemyHealth != null)
+        {
+            enemyHealth.Defeated += HandleDefeated;
+            enemyHealth.StaggerTriggered += HandleStaggerTriggered;
+        }
     }
 
     private void OnDestroy()
     {
-        if (enemyHealth != null) enemyHealth.Defeated -= HandleDefeated;
+        if (enemyHealth != null)
+        {
+            enemyHealth.Defeated -= HandleDefeated;
+            enemyHealth.StaggerTriggered -= HandleStaggerTriggered;
+        }
     }
 
     private void Update()
     {
-        if (IsDefeated || target == null) return;
+        if (IsDefeated)
+            return;
 
         float dt = Time.deltaTime;
+
+        if (state == State.Staggered)
+        {
+            staggerTimer -= dt;
+            ApplyGravity(dt);
+            if (staggerTimer <= 0f)
+                state = State.Idle;
+            return;
+        }
+
+        if (target == null)
+            return;
+
         cooldownTimer = Mathf.Max(0f, cooldownTimer - dt);
 
         Vector3 flatOffset = target.position - transform.position;
@@ -142,6 +169,18 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         controller.Move(Vector3.up * verticalVelocity * dt);
     }
 
+    private void HandleStaggerTriggered()
+    {
+        if (IsDefeated)
+            return;
+
+        state = State.Staggered;
+        staggerTimer = staggerDuration;
+        windupTimer = 0f;
+        attackApplied = false;
+        cooldownTimer = Mathf.Max(cooldownTimer, staggerDuration);
+    }
+
     private void HandleDefeated()
     {
         state = State.Defeated;
@@ -154,6 +193,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         verticalVelocity = 0f;
         cooldownTimer = 0f;
         windupTimer = 0f;
+        staggerTimer = 0f;
         attackApplied = false;
         enabled = true;
     }
