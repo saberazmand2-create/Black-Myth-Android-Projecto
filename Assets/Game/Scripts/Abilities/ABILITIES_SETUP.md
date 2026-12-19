@@ -15,7 +15,12 @@ The gate opens upward after a pulse reaches it.
 
 ## Reflective guard
 The controller exposes IsActive and DamageMultiplier. AriaHealth applies this
-multiplier when calculating incoming damage.
+multiplier when calculating incoming damage. The first 0.22 seconds after guard
+activation are a one-hit parry window by default. A valid hit from an object
+implementing IParryReactive is cancelled and interrupts that attacker; otherwise
+the hit uses the normal guard damage reduction. Tune Parry Window Duration in
+the Inspector. The parry window is consumed only when a compatible attacker is
+identified.
 
 ## Player interaction system
 
@@ -39,3 +44,11 @@ Pulse uses a simple overlap sphere and activates every matching interactable
 collider it finds. Add line-of-sight checks, feedback, VFX, audio, animation,
 and interaction filtering after the first scene test.
 No Unity compilation or device test has been performed.
+
+## Timed parry
+- Keep ReflectiveGuardController on Aria's root with the existing input and energy references.
+- The existing Guard UI button still calls PressGuard(); no extra button is required.
+- The parry window starts when the guard activates. The default window is 0.22 seconds and allows one successful parry per guard activation.
+- The Guardian implements IParryReactive. Its normal or special attack passes its own Transform to AriaHealth, allowing a successful parry to cancel damage and interrupt the Guardian for the configured parry stagger duration.
+- Other enemies can support parry reactions by implementing IParryReactive and passing their Transform to AriaHealth.ReceiveDamage(amount, attacker).
+- If the attacker does not implement IParryReactive, the incoming hit is not cancelled; normal guard reduction applies.
