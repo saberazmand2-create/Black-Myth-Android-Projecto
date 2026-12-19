@@ -36,6 +36,8 @@ Create:
 - Hit — Trigger
 - IsStaggered — Bool
 - IsPoiseBroken — Bool (bosses only)
+- SpecialAttackType — Int (0 = none, 1 = Ground Slam, 2 = Heavy Strike)
+- SpecialAttackTelegraph — Trigger
 
 Suggested transitions:
 - Idle to locomotion when IsMoving is true.
@@ -43,6 +45,8 @@ Suggested transitions:
 - Any suitable state to Hit Reaction when Hit is triggered; return according to the current AI state.
 - Enter the Stagger state while IsStaggered is true. This should interrupt movement and attack, then return to the state selected by the AI when the bool becomes false.
 - Give IsDefeated the highest priority, followed by IsStaggered; defeat must override hit and stagger reactions.
+- When SpecialAttackTelegraph is triggered, route to a readable anticipation pose/animation based on SpecialAttackType. Return to the appropriate state after the special attack resolves.
+- The AI emits SpecialAttackTelegraphed with attack type, effect radius, and warning duration; use these values for a future ground warning decal/ring and animation timing. The bridge currently triggers Animator parameters only; it does not create a visible ground marker.
 
 ## Placement
 - Put AriaAnimatorBridge on the GameObject that owns Aria's Animator, or assign
@@ -51,7 +55,7 @@ Suggested transitions:
 - Assign gameplay references if they are not found in parent objects.
 
 ## Current limitation
-The bridges only send parameters. AriaAnimatorBridge now sends IsGuarding from ReflectiveGuardController.IsActive. Actual animation clips, Avatar setup, transitions,
+The bridges only send parameters. AriaAnimatorBridge now sends IsGuarding from ReflectiveGuardController.IsActive. GuardianAnimatorBridge also forwards special-attack telegraph events to SpecialAttackType and SpecialAttackTelegraph. Actual animation clips, Avatar setup, transitions,
 blend trees, animation events, and visual testing still need to be created in Unity. Hit triggers are emitted only for non-lethal damage. The current EnemyHealth disables a defeated enemy immediately, so its defeat animation cannot play yet; that needs a separate defeat-delay/lifecycle stage.
 No proprietary game animations or Black Myth: Wukong assets are included.
 
