@@ -36,6 +36,7 @@ public sealed class AriaInteractionController : MonoBehaviour
         {
             currentTarget.Interact(transform);
             RefreshTarget();
+            PromptChanged?.Invoke(currentTarget == null ? string.Empty : currentTarget.InteractionPrompt);
         }
     }
 
