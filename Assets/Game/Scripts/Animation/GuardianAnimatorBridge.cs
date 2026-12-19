@@ -1,0 +1,36 @@
+using UnityEngine;
+
+/// <summary>
+/// Maps the Guardian AI state to Animator parameters.
+/// Animation Controller parameters are documented in ANIMATION_SETUP.md.
+/// </summary>
+[RequireComponent(typeof(Animator))]
+public sealed class GuardianAnimatorBridge : MonoBehaviour
+{
+    [SerializeField] private IronstoneGuardianAI guardianAI;
+    [SerializeField] private EnemyHealth enemyHealth;
+
+    private Animator animator;
+    private static readonly int IsMoving = Animator.StringToHash("IsMoving");
+    private static readonly int IsAttacking = Animator.StringToHash("IsAttacking");
+    private static readonly int IsDefeated = Animator.StringToHash("IsDefeated");
+
+    private void Awake()
+    {
+        animator = GetComponent<Animator>();
+        if (guardianAI == null) guardianAI = GetComponentInParent<IronstoneGuardianAI>();
+        if (enemyHealth == null) enemyHealth = GetComponentInParent<EnemyHealth>();
+    }
+
+    private void Update()
+    {
+        if (animator == null) return;
+
+        bool defeated = (enemyHealth != null && enemyHealth.IsDefeated) ||
+                        (guardianAI != null && guardianAI.IsDefeated);
+
+        animator.SetBool(IsDefeated, defeated);
+        animator.SetBool(IsAttacking, guardianAI != null && guardianAI.IsAttacking);
+        animator.SetBool(IsMoving, guardianAI != null && guardianAI.IsMoving);
+    }
+}
