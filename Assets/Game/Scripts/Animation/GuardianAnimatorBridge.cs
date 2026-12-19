@@ -17,6 +17,8 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
     private static readonly int IsPoiseBroken = Animator.StringToHash("IsPoiseBroken");
     private static readonly int IsDefeated = Animator.StringToHash("IsDefeated");
     private static readonly int Hit = Animator.StringToHash("Hit");
+    private static readonly int SpecialAttackType = Animator.StringToHash("SpecialAttackType");
+    private static readonly int SpecialAttackTelegraph = Animator.StringToHash("SpecialAttackTelegraph");
 
     private void Awake()
     {
@@ -30,12 +32,40 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
     {
         if (enemyHealth != null)
             enemyHealth.HitReceived += HandleHitReceived;
+
+        if (guardianAI != null)
+        {
+            guardianAI.SpecialAttackTelegraphed += HandleSpecialAttackTelegraphed;
+            guardianAI.SpecialAttackResolved += HandleSpecialAttackResolved;
+        }
     }
 
     private void OnDisable()
     {
         if (enemyHealth != null)
             enemyHealth.HitReceived -= HandleHitReceived;
+
+        if (guardianAI != null)
+        {
+            guardianAI.SpecialAttackTelegraphed -= HandleSpecialAttackTelegraphed;
+            guardianAI.SpecialAttackResolved -= HandleSpecialAttackResolved;
+        }
+    }
+
+    private void HandleSpecialAttackTelegraphed(
+        BossSpecialAttackType attackType, float radius, float telegraphSeconds)
+    {
+        if (animator == null || !animator.isActiveAndEnabled)
+            return;
+
+        animator.SetInteger(SpecialAttackType, (int)attackType + 1);
+        animator.SetTrigger(SpecialAttackTelegraph);
+    }
+
+    private void HandleSpecialAttackResolved(BossSpecialAttackType attackType)
+    {
+        if (animator != null && animator.isActiveAndEnabled)
+            animator.SetInteger(SpecialAttackType, 0);
     }
 
     private void HandleHitReceived()
