@@ -46,6 +46,15 @@ public sealed class AriaHealth : MonoBehaviour
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
     }
 
+    /// <summary>Restores a validated value from the local save system.</summary>
+    public void SetHealthFromSave(float value)
+    {
+        CurrentHealth = Mathf.Clamp(value, 0f, maxHealth);
+        HealthChanged?.Invoke(CurrentHealth, maxHealth);
+        if (IsDefeated)
+            Defeated?.Invoke();
+    }
+
     public void RestoreFullHealth()
     {
         CurrentHealth = maxHealth;
