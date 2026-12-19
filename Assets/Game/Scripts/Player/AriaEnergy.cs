@@ -41,6 +41,13 @@ public sealed class AriaEnergy : MonoBehaviour
         return true;
     }
 
+    /// <summary>Restores a validated value from the local save system.</summary>
+    public void SetEnergyFromSave(float value)
+    {
+        CurrentEnergy = Mathf.Clamp(value, 0f, maxEnergy);
+        EnergyChanged?.Invoke(CurrentEnergy, maxEnergy);
+    }
+
     public void Restore(float amount)
     {
         if (amount > 0f)
