@@ -91,6 +91,31 @@ public sealed class LocalSaveService : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Restores the saved checkpoint and replenishes player resources for a respawn.
+    /// </summary>
+    public bool RestoreCheckpointForRespawn(float healthFraction, float energyFraction)
+    {
+        GameSaveData data = ReadSaveWithBackup();
+        if (data == null || playerRoot == null || playerHealth == null || playerEnergy == null)
+            return false;
+
+        CharacterController characterController = playerRoot.GetComponent<CharacterController>();
+        if (characterController != null)
+            characterController.enabled = false;
+
+        playerRoot.SetPositionAndRotation(data.checkpointPosition, data.checkpointRotation);
+
+        if (characterController != null)
+            characterController.enabled = true;
+
+        playerHealth.SetHealthFromSave(playerHealth.MaxHealth * Mathf.Clamp01(healthFraction));
+        playerEnergy.SetEnergyFromSave(playerEnergy.MaxEnergy * Mathf.Clamp01(energyFraction));
+        CurrentCheckpointId = data.checkpointId;
+        HasValidSave = true;
+        return true;
+    }
+
     public void DeleteLocalSave()
     {
         try
