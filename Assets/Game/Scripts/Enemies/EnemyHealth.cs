@@ -19,6 +19,13 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
     }
 
+    public void ResetForRespawn()
+    {
+        gameObject.SetActive(true);
+        CurrentHealth = maxHealth;
+        HealthChanged?.Invoke(CurrentHealth, maxHealth);
+    }
+
     public void ReceiveDamage(float amount)
     {
         if (amount <= 0f || IsDefeated) return;
