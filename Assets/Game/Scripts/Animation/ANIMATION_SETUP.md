@@ -34,12 +34,14 @@ Create:
 - IsAttacking — Bool
 - IsDefeated — Bool
 - Hit — Trigger
+- IsStaggered — Bool
 
 Suggested transitions:
 - Idle to locomotion when IsMoving is true.
 - Locomotion to attack when IsAttacking is true.
-- Any suitable state to Hit Reaction when Hit is triggered; return to locomotion or attack according to the AI state.
-- Any suitable state to defeat when IsDefeated is true, with defeat taking priority over Hit Reaction.
+- Any suitable state to Hit Reaction when Hit is triggered; return according to the current AI state.
+- Enter the Stagger state while IsStaggered is true. This should interrupt movement and attack, then return to the state selected by the AI when the bool becomes false.
+- Give IsDefeated the highest priority, followed by IsStaggered; defeat must override hit and stagger reactions.
 
 ## Placement
 - Put AriaAnimatorBridge on the GameObject that owns Aria's Animator, or assign
@@ -51,3 +53,11 @@ Suggested transitions:
 The bridges only send parameters. AriaAnimatorBridge now sends IsGuarding from ReflectiveGuardController.IsActive. Actual animation clips, Avatar setup, transitions,
 blend trees, animation events, and visual testing still need to be created in Unity. Hit triggers are emitted only for non-lethal damage. The current EnemyHealth disables a defeated enemy immediately, so its defeat animation cannot play yet; that needs a separate defeat-delay/lifecycle stage.
 No proprietary game animations or Black Myth: Wukong assets are included.
+
+
+## Stagger system notes
+- EnemyHealth accumulates stagger separately from health. The default threshold is 100 points and the meter decays by 18 points per second when not full.
+- Aria's combo steps apply 18, 24, and 40 stagger points respectively. These are prototype tuning values and can be changed in the Combat component Inspector.
+- When the threshold is reached, IronstoneGuardianAI pauses its normal behavior for 1.15 seconds by default and exposes IsStaggered to the Animator bridge.
+- Add an optional Stagger Meter UI later by listening to EnemyHealth.StaggerChanged and reading StaggerMeter / StaggerThreshold.
+- This is a gameplay state hook only: an actual stagger animation clip and Animator transitions still need to be authored and tested in Unity.
