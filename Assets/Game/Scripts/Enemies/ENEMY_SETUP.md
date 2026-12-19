@@ -27,6 +27,14 @@ after the first Unity scene exists.
 No Unity compilation or device test has been performed yet.
 
 
+## Hit reaction system (Stage 36)
+
+- EnemyHealth publishes the received damage amount through HitReceivedWithDamage for animation classification; the existing HitReceived event remains available for compatibility.
+- GuardianAnimatorBridge uses a configurable heavy-hit threshold (18 damage by default): lower damage triggers Hit, while damage at or above the threshold triggers HitHeavy.
+- A short reaction lock (0.22 seconds by default) prevents repeated hits from constantly restarting the reaction. A heavy hit can replace a light reaction; a light hit cannot replace a heavy reaction.
+- AriaCombatController applies stagger before health damage so a hit that breaks normal stagger or boss poise enters the higher-priority stagger state before the ordinary hit-reaction event is handled.
+- Animator transition priority must be: defeat, stagger/poise break, heavy hit, then light hit. Actual clips and transitions still require Unity Editor setup and testing.
+
 ## Attack collision validation (Stage 35)
 
 Guardian attacks now use non-allocating physics queries instead of checking only the distance between the two root Transforms.
