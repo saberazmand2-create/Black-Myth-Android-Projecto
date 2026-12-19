@@ -18,6 +18,10 @@ Suggested first transitions:
 - Jump/Fall/Land driven by IsGrounded and Jump.
 - Dodge driven by IsDodging. Use a short dodge clip and return to locomotion when IsDodging becomes false.
 - Staff attack states selected by AttackStep while IsAttacking is true. Use three distinct attack states or a blend/state routing setup for combo steps 1–3.
+- AttackStep represents the strike that is currently playing. It should remain unchanged throughout that swing and change only when the next combo strike actually starts.
+- For chained attacks, configure transitions between Attack 1, Attack 2, and Attack 3 using the next AttackStep value while IsAttacking remains true. Do not rely only on a brief IsAttacking=false pulse between chained strikes.
+- Set each attack state's clip length and transition timing to match the Combat component's attackDuration. Tune hitMoment to the visible contact point in that clip, and keep comboInputWindow plus comboInputPreBuffer inside the intended late portion of the swing.
+- Until real clips are assigned and tested, the default timing values are placeholders rather than validated animation timings.
 - Guard state entered while IsGuarding is true and exited when it becomes false.
 
 ## Guardian Animator parameters
