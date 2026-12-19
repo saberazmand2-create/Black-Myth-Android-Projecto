@@ -19,6 +19,7 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
     private static readonly int Hit = Animator.StringToHash("Hit");
     private static readonly int SpecialAttackType = Animator.StringToHash("SpecialAttackType");
     private static readonly int SpecialAttackTelegraph = Animator.StringToHash("SpecialAttackTelegraph");
+    private static readonly int AttackTelegraph = Animator.StringToHash("AttackTelegraph");
 
     private void Awake()
     {
@@ -35,6 +36,7 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
 
         if (guardianAI != null)
         {
+            guardianAI.AttackTelegraphed += HandleAttackTelegraphed;
             guardianAI.SpecialAttackTelegraphed += HandleSpecialAttackTelegraphed;
             guardianAI.SpecialAttackResolved += HandleSpecialAttackResolved;
             guardianAI.SpecialAttackCancelled += HandleSpecialAttackResolved;
@@ -48,10 +50,17 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
 
         if (guardianAI != null)
         {
+            guardianAI.AttackTelegraphed -= HandleAttackTelegraphed;
             guardianAI.SpecialAttackTelegraphed -= HandleSpecialAttackTelegraphed;
             guardianAI.SpecialAttackResolved -= HandleSpecialAttackResolved;
             guardianAI.SpecialAttackCancelled -= HandleSpecialAttackResolved;
         }
+    }
+
+    private void HandleAttackTelegraphed(float radius, float warningSeconds)
+    {
+        if (animator != null && animator.isActiveAndEnabled)
+            animator.SetTrigger(AttackTelegraph);
     }
 
     private void HandleSpecialAttackTelegraphed(
