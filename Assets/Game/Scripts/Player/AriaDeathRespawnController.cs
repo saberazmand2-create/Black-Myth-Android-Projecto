@@ -74,16 +74,19 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
         if (playerInput != null)
             playerInput.ClearAllInput();
 
-        for (int i = 0; i < enemiesToReset.Length; i++)
+        if (enemiesToReset != null)
         {
-            IronstoneGuardianAI enemy = enemiesToReset[i];
-            if (enemy == null) continue;
+            for (int i = 0; i < enemiesToReset.Length; i++)
+            {
+                IronstoneGuardianAI enemy = enemiesToReset[i];
+                if (enemy == null) continue;
 
-            EnemyHealth enemyHealth = enemy.GetComponent<EnemyHealth>();
-            if (enemyHealth != null)
-                enemyHealth.ResetForRespawn();
+                EnemyHealth enemyHealth = enemy.GetComponent<EnemyHealth>();
+                if (enemyHealth != null)
+                    enemyHealth.ResetForRespawn();
 
-            enemy.ResetForRespawn();
+                enemy.ResetForRespawn();
+            }
         }
 
         respawnInProgress = false;
