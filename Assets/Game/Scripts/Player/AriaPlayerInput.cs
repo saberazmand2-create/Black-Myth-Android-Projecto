@@ -108,4 +108,16 @@ public sealed class AriaPlayerInput : MonoBehaviour
     {
         moveValue = Vector2.zero;
     }
+
+    public void ClearAllInput()
+    {
+        moveValue = Vector2.zero;
+        lookDelta = Vector2.zero;
+        jumpPressed = false;
+        dodgePressed = false;
+        attackPressed = false;
+        abilityPressed = false;
+        guardPressed = false;
+        interactPressed = false;
+    }
 }
