@@ -129,6 +129,16 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             return;
         }
 
+        // Once a special attack has begun, let its warning finish even if
+        // the player moves outside its radius; the range check at impact
+        // determines whether the player is hit.
+        if (state == State.SpecialAttack)
+        {
+            UpdateSpecialAttack(dt, flatOffset);
+            ApplyGravity(dt);
+            return;
+        }
+
         if (distance > detectionRange)
         {
             CancelSpecialAttackIfActive();
