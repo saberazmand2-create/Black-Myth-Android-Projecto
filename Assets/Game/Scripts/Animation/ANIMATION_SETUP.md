@@ -13,6 +13,7 @@ Create these parameters with the exact spelling and type:
 - AttackStep — Int
 - Jump — Trigger
 - Hit — Trigger
+- ParrySuccess — Trigger
 - IsDefeated — Bool
 
 Suggested first transitions:
@@ -24,7 +25,7 @@ Suggested first transitions:
 - For chained attacks, configure transitions between Attack 1, Attack 2, and Attack 3 using the next AttackStep value while IsAttacking remains true. Do not rely only on a brief IsAttacking=false pulse between chained strikes.
 - Set each attack state's clip length and transition timing to match the Combat component's attackDuration. Tune hitMoment to the visible contact point in that clip, and keep comboInputWindow plus comboInputPreBuffer inside the intended late portion of the swing.
 - Until real clips are assigned and tested, the default timing values are placeholders rather than validated animation timings.
-- Guard state entered while IsGuarding is true and exited when it becomes false.
+- Guard state entered while IsGuarding is true and exited when it becomes false. A successful timed parry also fires ParrySuccess; route it to a brief original defensive reaction, then return to the current state.
 - Hit Reaction entered by the Hit trigger after a non-lethal damage event. Give this transition suitable priority over locomotion/attack/guard states, then return according to the current gameplay parameters.
 - Defeat entered when IsDefeated becomes true. This should take priority over Hit Reaction.
 
@@ -58,6 +59,12 @@ Suggested transitions:
 The bridges only send parameters. AriaAnimatorBridge now sends IsGuarding from ReflectiveGuardController.IsActive. GuardianAnimatorBridge also forwards special-attack telegraph events to SpecialAttackType and SpecialAttackTelegraph. Actual animation clips, Avatar setup, transitions,
 blend trees, animation events, and visual testing still need to be created in Unity. Hit triggers are emitted only for non-lethal damage. The current EnemyHealth disables a defeated enemy immediately, so its defeat animation cannot play yet; that needs a separate defeat-delay/lifecycle stage.
 No proprietary game animations or Black Myth: Wukong assets are included.
+
+## Timed parry animation hook
+- AriaAnimatorBridge listens to AriaHealth.ParrySucceeded and fires the ParrySuccess trigger.
+- Create a ParrySuccess — Trigger parameter in Aria's Animator Controller.
+- Route it to a short defensive counter pose/reaction and return to the active locomotion or guard state. The clip itself is not included.
+- The parry timing is gameplay-driven (0.22 seconds by default); tune the clip and window together only after testing in Unity.
 
 
 ## Stagger system notes
