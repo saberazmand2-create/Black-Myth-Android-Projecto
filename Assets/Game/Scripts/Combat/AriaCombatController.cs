@@ -35,8 +35,10 @@ public sealed class AriaCombatController : MonoBehaviour
     private bool hitApplied;
     private bool bufferedAttack;
     private bool comboChainFinished;
+    private int activeComboStep = 1;
 
-    public int CurrentComboStep => comboIndex + 1;
+    // Reports the attack currently playing, not the next combo index waiting to start.
+    public int CurrentComboStep => activeComboStep;
     public bool IsAttacking => attacking;
 
     private void Awake()
@@ -97,6 +99,7 @@ public sealed class AriaCombatController : MonoBehaviour
             {
                 // The final strike ends the chain; the next manual attack starts at step one.
                 comboIndex = 0;
+                activeComboStep = 1;
                 comboChainFinished = false;
                 bufferedAttack = false;
             }
@@ -125,6 +128,7 @@ public sealed class AriaCombatController : MonoBehaviour
             comboIndex = 0;
 
         comboIndex = Mathf.Clamp(comboIndex, 0, comboDamage.Length - 1);
+        activeComboStep = comboIndex + 1;
         attacking = true;
         attackTimer = 0f;
         hitApplied = false;
