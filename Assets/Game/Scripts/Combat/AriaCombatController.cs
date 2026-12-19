@@ -28,7 +28,10 @@ public sealed class AriaCombatController : MonoBehaviour
     [SerializeField] private float hitHeight = 1.0f;
     [SerializeField] private LayerMask enemyLayers = ~0;
 
+    // Reused query buffer avoids allocating a new Collider[] on every strike.
+    private readonly Collider[] hitBuffer = new Collider[32];
     private readonly HashSet<IDamageable> hitThisStrike = new HashSet<IDamageable>();
+    private bool warnedHitBufferFull;
     private int comboIndex;
     private float attackTimer;
     private float timeSinceLastAttack;
@@ -173,14 +176,26 @@ public sealed class AriaCombatController : MonoBehaviour
         Vector3 center = transform.position + Vector3.up * hitHeight
                          + transform.forward * (hitRadius * 0.75f);
 
-        Collider[] hits = Physics.OverlapSphere(
-            center, hitRadius, enemyLayers, QueryTriggerInteraction.Ignore);
+        int hitCount = Physics.OverlapSphereNonAlloc(
+            center, hitRadius, hitBuffer, enemyLayers, QueryTriggerInteraction.Ignore);
+
+        if (hitCount == hitBuffer.Length && !warnedHitBufferFull)
+        {
+            warnedHitBufferFull = true;
+            Debug.LogWarning(
+                "AriaCombatController hit buffer is full. Some nearby colliders may not be checked; increase the buffer capacity if this occurs in the scene.",
+                this);
+        }
 
         if (targetLock != null && targetLock.HasTarget)
         {
             EnemyHealth selected = targetLock.CurrentTarget;
-            foreach (Collider hit in hits)
+            for (int i = 0; i < hitCount; i++)
             {
+                Collider hit = hitBuffer[i];
+                if (hit == null)
+                    continue;
+
                 EnemyHealth candidate = hit.GetComponentInParent<EnemyHealth>();
                 if (candidate != selected || hitThisStrike.Contains(candidate))
                     continue;
@@ -192,9 +207,10 @@ public sealed class AriaCombatController : MonoBehaviour
         }
         else
         {
-            foreach (Collider hit in hits)
+            for (int i = 0; i < hitCount; i++)
             {
-                if (hit.transform.root == transform.root)
+                Collider hit = hitBuffer[i];
+                if (hit == null || hit.transform.root == transform.root)
                     continue;
 
                 IDamageable damageable = hit.GetComponentInParent<IDamageable>();
