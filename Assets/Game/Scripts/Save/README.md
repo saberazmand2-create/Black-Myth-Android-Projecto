@@ -27,3 +27,22 @@
 - Story flags, opened gates, collected pickups, menu UI and scene transitions are not yet persisted.
 - Do not put multiple LocalSaveService instances in the same scene.
 - Unity compilation and Android device testing are still required.
+
+
+## Player defeat and respawn
+
+1. Add `AriaDeathRespawnController` to Aria's root.
+2. Assign AriaHealth, AriaPlayerMotor, AriaPlayerInput and LocalSaveService.
+3. Optionally assign a safe Fallback Spawn Point for a new game without a save.
+4. Set Respawn Delay, Health On Respawn and Energy On Respawn.
+5. Add any enemies that should reset after player respawn to Enemies To Reset.
+6. Ensure each listed enemy has both IronstoneGuardianAI and EnemyHealth.
+
+When Aria's health reaches zero, movement is disabled briefly. The controller
+then restores the saved checkpoint and configured health/energy amounts. If no
+valid save exists, it uses the fallback spawn point and restores the configured
+resource amounts. Listed guardian enemies are reactivated and reset.
+
+The prototype does not yet show a defeat screen, play a death animation, reset
+all enemy types, or persist enemy defeat/arena progression. Those need scene and
+gameplay integration and device testing.
