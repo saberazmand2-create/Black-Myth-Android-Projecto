@@ -128,6 +128,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
         if (targetHealth != null && targetHealth.IsDefeated)
         {
             CancelSpecialAttackIfActive();
+            CancelNormalAttackIfActive();
             state = State.Idle;
             ApplyGravity(dt);
             return;
@@ -146,6 +147,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
         if (distance > detectionRange)
         {
             CancelSpecialAttackIfActive();
+            CancelNormalAttackIfActive();
             state = State.Idle;
             hasRolledSpecialForCurrentEngagement = false;
             ApplyGravity(dt);
@@ -398,6 +400,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
     public void ResetForRespawn()
     {
         CancelSpecialAttackIfActive();
+        CancelNormalAttackIfActive();
         state = State.Idle;
         verticalVelocity = 0f;
         cooldownTimer = 0f;
