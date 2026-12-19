@@ -264,7 +264,8 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
 
         specialCooldownTimer = activeSpecialCooldown;
         cooldownTimer = Mathf.Max(cooldownTimer, activeSpecialCooldown * 0.5f);
-        state = State.Idle;
+        if (state != State.Staggered)
+            state = State.Idle;
         SpecialAttackResolved?.Invoke(activeSpecialType);
     }
 
@@ -280,8 +281,11 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
                 Vector3.Distance(transform.position, target.position) <= attackRange + 0.35f)
                 targetHealth.ReceiveDamage(attackDamage * GetBossDamageMultiplier(), transform);
 
-            cooldownTimer = attackCooldown * GetBossCooldownMultiplier();
-            state = State.Idle;
+            cooldownTimer = Mathf.Max(
+                cooldownTimer,
+                attackCooldown * GetBossCooldownMultiplier());
+            if (state != State.Staggered)
+                state = State.Idle;
         }
     }
 
