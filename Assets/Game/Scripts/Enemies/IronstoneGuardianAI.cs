@@ -180,7 +180,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         staggerTimer = bossPoise != null ? bossPoise.BreakDuration : staggerDuration;
         windupTimer = 0f;
         attackApplied = false;
-        cooldownTimer = Mathf.Max(cooldownTimer, staggerDuration);
+        cooldownTimer = Mathf.Max(cooldownTimer, staggerTimer);
     }
 
     private void HandleDefeated()
