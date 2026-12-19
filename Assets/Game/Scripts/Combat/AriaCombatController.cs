@@ -10,6 +10,8 @@ public sealed class AriaCombatController : MonoBehaviour
     [Header("References")]
     [SerializeField] private AriaPlayerInput playerInput;
     [SerializeField] private AriaEnergy energy;
+    [SerializeField] private AriaTargetLockController targetLock;
+    [SerializeField, Min(0f)] private float lockedFacingSharpness = 16f;
 
     [Header("Combo")]
     [SerializeField] private float[] comboDamage = { 12f, 15f, 22f };
@@ -42,6 +44,9 @@ public sealed class AriaCombatController : MonoBehaviour
 
         if (energy == null)
             energy = GetComponent<AriaEnergy>();
+
+        if (targetLock == null)
+            targetLock = GetComponent<AriaTargetLockController>();
     }
 
     private void Update()
@@ -63,6 +68,7 @@ public sealed class AriaCombatController : MonoBehaviour
         if (!attacking)
             return;
 
+        RotateTowardLockedTarget(dt);
         attackTimer += dt;
 
         if (!hitApplied && attackTimer >= hitMoment)
@@ -107,6 +113,22 @@ public sealed class AriaCombatController : MonoBehaviour
         hitThisStrike.Clear();
     }
 
+    private void RotateTowardLockedTarget(float deltaTime)
+    {
+        if (targetLock == null || !targetLock.HasTarget)
+            return;
+
+        Vector3 direction = targetLock.CurrentTarget.transform.position - transform.position;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+
+        Quaternion desiredRotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation, desiredRotation,
+            1f - Mathf.Exp(-lockedFacingSharpness * deltaTime));
+    }
+
     private void ApplyStrike()
     {
         Vector3 center = transform.position + Vector3.up * hitHeight
@@ -115,17 +137,35 @@ public sealed class AriaCombatController : MonoBehaviour
         Collider[] hits = Physics.OverlapSphere(
             center, hitRadius, enemyLayers, QueryTriggerInteraction.Ignore);
 
-        foreach (Collider hit in hits)
+        if (targetLock != null && targetLock.HasTarget)
         {
-            if (hit.transform.root == transform.root)
-                continue;
+            // While locked, damage only the selected enemy; never hit a different enemy by accident.
+            EnemyHealth selected = targetLock.CurrentTarget;
+            foreach (Collider hit in hits)
+            {
+                EnemyHealth candidate = hit.GetComponentInParent<EnemyHealth>();
+                if (candidate != selected || hitThisStrike.Contains(candidate))
+                    continue;
 
-            IDamageable damageable = hit.GetComponentInParent<IDamageable>();
-            if (damageable == null || hitThisStrike.Contains(damageable))
-                continue;
+                hitThisStrike.Add(candidate);
+                candidate.ReceiveDamage(comboDamage[comboIndex]);
+                break;
+            }
+        }
+        else
+        {
+            foreach (Collider hit in hits)
+            {
+                if (hit.transform.root == transform.root)
+                    continue;
 
-            hitThisStrike.Add(damageable);
-            damageable.ReceiveDamage(comboDamage[comboIndex]);
+                IDamageable damageable = hit.GetComponentInParent<IDamageable>();
+                if (damageable == null || hitThisStrike.Contains(damageable))
+                    continue;
+
+                hitThisStrike.Add(damageable);
+                damageable.ReceiveDamage(comboDamage[comboIndex]);
+            }
         }
 
         if (comboIndex < comboDamage.Length - 1)
