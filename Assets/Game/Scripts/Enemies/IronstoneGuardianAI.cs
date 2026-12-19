@@ -33,7 +33,9 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     private float windupTimer;
     private bool attackApplied;
 
-    public bool IsDefeated => state == State.Defeated;\n    public bool IsMoving => state == State.Pursue;\n    public bool IsAttacking => state == State.Attack;
+    public bool IsDefeated => state == State.Defeated;
+    public bool IsMoving => state == State.Pursue;
+    public bool IsAttacking => state == State.Attack;
 
     private void Awake()
     {
