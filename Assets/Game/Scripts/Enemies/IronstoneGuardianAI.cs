@@ -66,6 +66,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
 
     public event System.Action<BossSpecialAttackType, float, float> SpecialAttackTelegraphed;
     public event System.Action<BossSpecialAttackType> SpecialAttackResolved;
+    public event System.Action<BossSpecialAttackType> SpecialAttackCancelled;
 
     public bool IsDefeated => state == State.Defeated;
     public bool IsMoving => state == State.Pursue;
@@ -122,6 +123,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
 
         if (targetHealth != null && targetHealth.IsDefeated)
         {
+            CancelSpecialAttackIfActive();
             state = State.Idle;
             ApplyGravity(dt);
             return;
@@ -129,6 +131,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
 
         if (distance > detectionRange)
         {
+            CancelSpecialAttackIfActive();
             state = State.Idle;
             hasRolledSpecialForCurrentEngagement = false;
             ApplyGravity(dt);
@@ -168,7 +171,10 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
                     FaceTarget(flatOffset, dt);
             }
             else
+            {
+                state = State.Pursue;
                 MoveTowards(flatOffset, dt);
+            }
 
             ApplyGravity(dt);
             return;
@@ -308,11 +314,23 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         controller.Move(Vector3.up * verticalVelocity * dt);
     }
 
+    private void CancelSpecialAttackIfActive()
+    {
+        if (state != State.SpecialAttack)
+            return;
+
+        SpecialAttackCancelled?.Invoke(activeSpecialType);
+        state = State.Idle;
+        specialWindupTimer = 0f;
+        attackApplied = false;
+    }
+
     private void HandleStaggerTriggered()
     {
         if (IsDefeated)
             return;
 
+        CancelSpecialAttackIfActive();
         state = State.Staggered;
         staggerTimer = bossPoise != null ? bossPoise.BreakDuration : staggerDuration;
         windupTimer = 0f;
@@ -329,6 +347,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
 
     public void ResetForRespawn()
     {
+        CancelSpecialAttackIfActive();
         state = State.Idle;
         verticalVelocity = 0f;
         cooldownTimer = 0f;
