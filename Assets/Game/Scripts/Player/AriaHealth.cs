@@ -17,6 +17,7 @@ public sealed class AriaHealth : MonoBehaviour
 
     public event Action<float, float> HealthChanged;
     public event Action HitReceived;
+    public event Action ParrySucceeded;
     public event Action Defeated;
 
     private void Awake()
@@ -31,11 +32,28 @@ public sealed class AriaHealth : MonoBehaviour
 
     public void ReceiveDamage(float amount)
     {
+        ReceiveDamage(amount, null);
+    }
+
+    /// <summary>Receives damage with the attacking transform so a timed parry can react to its source.</summary>
+    public void ReceiveDamage(float amount, Transform attacker)
+    {
         if (amount <= 0f || IsDefeated)
             return;
 
         if (dodgeGrantsInvulnerability && playerMotor != null && playerMotor.IsDodging)
             return;
+
+        if (attacker != null && reflectiveGuard != null && reflectiveGuard.TryConsumeParryWindow())
+        {
+            IParryReactive parryReactive = attacker.GetComponentInParent<IParryReactive>();
+            if (parryReactive != null)
+            {
+                parryReactive.OnParried(transform);
+                ParrySucceeded?.Invoke();
+                return;
+            }
+        }
 
         float multiplier = reflectiveGuard != null ? reflectiveGuard.DamageMultiplier : 1f;
         float previousHealth = CurrentHealth;
