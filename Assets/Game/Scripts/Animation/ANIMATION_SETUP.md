@@ -82,3 +82,8 @@ No proprietary game animations or Black Myth: Wukong assets are included.
 - The Animator bridge exposes IsPoiseBroken separately from IsStaggered. Use IsPoiseBroken for the boss-specific vulnerable/break animation and IsStaggered for the general hit-stun reaction.
 - To make a normal enemy into a boss, add BossPoiseController to the same GameObject as EnemyHealth and configure the values in the Inspector. Do not add a second IDamageable component.
 - The poise controller is a gameplay foundation only. Boss phase changes, unique attack patterns, vulnerability damage multipliers, and actual animation clips are separate future work.
+
+
+## Guardian normal attack warning (Stage 34)
+
+Add a Trigger parameter named `AttackTelegraph` to the Guardian Animator Controller. Connect it to a short, clearly readable normal-attack windup animation. `GuardianAnimatorBridge` fires this trigger when `IronstoneGuardianAI` begins a normal melee windup. Keep this cue visually distinct from `SpecialAttackTelegraph`, which is reserved for Ground Slam and Heavy Strike. The source event also drives the normal-attack countdown in `BossHUDController`. A successful parry or stagger cancels the normal attack warning; verify the transition back to the stagger animation in Unity.
