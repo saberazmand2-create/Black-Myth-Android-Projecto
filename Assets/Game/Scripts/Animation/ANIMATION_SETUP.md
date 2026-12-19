@@ -35,6 +35,7 @@ Create:
 - IsDefeated — Bool
 - Hit — Trigger
 - IsStaggered — Bool
+- IsPoiseBroken — Bool (bosses only)
 
 Suggested transitions:
 - Idle to locomotion when IsMoving is true.
@@ -61,3 +62,12 @@ No proprietary game animations or Black Myth: Wukong assets are included.
 - When the threshold is reached, IronstoneGuardianAI pauses its normal behavior for 1.15 seconds by default and exposes IsStaggered to the Animator bridge.
 - Add an optional Stagger Meter UI later by listening to EnemyHealth.StaggerChanged and reading StaggerMeter / StaggerThreshold.
 - This is a gameplay state hook only: an actual stagger animation clip and Animator transitions still need to be authored and tested in Unity.
+
+
+## Boss poise setup
+- Add BossPoiseController to a boss GameObject that also has EnemyHealth. EnemyHealth automatically forwards stagger power to BossPoiseController when both components are on the same GameObject.
+- Suggested prototype defaults: 240 maximum poise, 12 poise recovery per second, 2 seconds in the broken state, 1.5 seconds before recovery resumes, and 35% poise restored after the break.
+- BossPoiseController raises PoiseBroken when poise reaches zero. EnemyHealth forwards this as StaggerTriggered so the existing AI stagger reaction can pause the boss. The AI uses the boss break duration when BossPoiseController is present.
+- The Animator bridge exposes IsPoiseBroken separately from IsStaggered. Use IsPoiseBroken for the boss-specific vulnerable/break animation and IsStaggered for the general hit-stun reaction.
+- To make a normal enemy into a boss, add BossPoiseController to the same GameObject as EnemyHealth and configure the values in the Inspector. Do not add a second IDamageable component.
+- The poise controller is a gameplay foundation only. Boss phase changes, unique attack patterns, vulnerability damage multipliers, and actual animation clips are separate future work.
