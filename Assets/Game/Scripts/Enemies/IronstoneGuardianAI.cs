@@ -31,6 +31,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     private CharacterController controller;
     private EnemyHealth enemyHealth;
     private BossPoiseController bossPoise;
+    private BossPhaseController bossPhases;
     private State state = State.Idle;
     private float verticalVelocity;
     private float cooldownTimer;
@@ -48,6 +49,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
         controller = GetComponent<CharacterController>();
         enemyHealth = GetComponent<EnemyHealth>();
         bossPoise = GetComponent<BossPoiseController>();
+        bossPhases = GetComponent<BossPhaseController>();
         if (enemyHealth != null)
         {
             enemyHealth.Defeated += HandleDefeated;
@@ -125,7 +127,8 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     private void BeginAttack()
     {
         state = State.Attack;
-        windupTimer = attackWindup;
+        float windupMultiplier = bossPhases != null ? bossPhases.AttackWindupMultiplier : 1f;
+        windupTimer = attackWindup * windupMultiplier;
         attackApplied = false;
     }
 
@@ -139,9 +142,9 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
             attackApplied = true;
             if (targetHealth != null &&
                 Vector3.Distance(transform.position, target.position) <= attackRange + 0.35f)
-                targetHealth.ReceiveDamage(attackDamage);
+                targetHealth.ReceiveDamage(attackDamage * GetBossDamageMultiplier());
 
-            cooldownTimer = attackCooldown;
+            cooldownTimer = attackCooldown * GetBossCooldownMultiplier();
             state = State.Idle;
         }
     }
@@ -149,9 +152,24 @@ public sealed class IronstoneGuardianAI : MonoBehaviour
     private void MoveTowards(Vector3 direction, float dt)
     {
         FaceTarget(direction, dt);
-        Vector3 velocity = direction.normalized * moveSpeed;
+        Vector3 velocity = direction.normalized * moveSpeed * GetBossMoveSpeedMultiplier();
         velocity.y = verticalVelocity;
         controller.Move(velocity * dt);
+    }
+
+    private float GetBossMoveSpeedMultiplier()
+    {
+        return bossPhases != null ? bossPhases.MoveSpeedMultiplier : 1f;
+    }
+
+    private float GetBossDamageMultiplier()
+    {
+        return bossPhases != null ? bossPhases.AttackDamageMultiplier : 1f;
+    }
+
+    private float GetBossCooldownMultiplier()
+    {
+        return bossPhases != null ? bossPhases.AttackCooldownMultiplier : 1f;
     }
 
     private void FaceTarget(Vector3 direction, float dt)
