@@ -98,3 +98,27 @@ EnemyHealth.ResetForRespawn restores maximum health and raises HealthChanged. Bo
 - No phase transition cutscene or UI announcement yet; the event is available for future UI.
 - The phase controller modifies only the existing IronstoneGuardianAI behavior.
 - Code has been committed and source-verified, but has not been compiled or run in Unity in this workflow.
+
+## Boss HUD setup
+
+The event-driven HUD controller is located at `Assets/Game/Scripts/UI/BossHUDController.cs`.
+
+1. In the boss scene Canvas, create a panel for the boss HUD. Keep the Canvas active while the boss is active.
+2. Add two UI Sliders: one for health and one for poise. Set each Slider's direction and visual fill as desired; the controller supplies normalized values from 0 to 1.
+3. Add a UI Text element for the phase label.
+4. Create a separate alert panel with a UI Text child for special-attack warnings. Disable the alert panel in the scene initially.
+5. Add BossHUDController to the Canvas or a persistent HUD manager object.
+6. Assign the boss's EnemyHealth, BossPoiseController, BossPhaseController, and IronstoneGuardianAI references.
+7. Assign the health Slider, poise Slider, phase Text, alert panel root, and alert Text.
+8. Enter Play Mode and check that health and poise bars update, the phase label changes at the thresholds, and special-attack warnings count down and disappear after resolution or cancellation.
+
+The HUD listens to existing events; it does not poll boss health or poise every frame. The countdown updates locally only while a warning is active. The script uses Unity's built-in UI Text and Slider components and does not require TextMeshPro.
+
+If the boss GameObject is deactivated on defeat, the HUD object should remain separate from the boss so the final health update and HUD remain visible. Decide separately whether the HUD should hide after a defeat delay or remain until the encounter ends.
+
+## Current HUD limitations
+
+- The HUD controller updates existing UI components but does not create a Canvas, layout, fonts, sprites, or animations automatically.
+- The poise bar displays current poise; it does not yet add a separate “poise broken” label or recovery animation.
+- Special-attack warning text is functional, but visual styling, screen placement, and localization polish require scene setup.
+- Assigning the four boss references is currently manual in the Inspector.
