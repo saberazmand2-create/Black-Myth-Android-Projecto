@@ -12,6 +12,7 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
     [SerializeField] private AriaPlayerInput playerInput;
     [SerializeField] private AriaCombatController combat;
     [SerializeField] private ReflectiveGuardController guard;
+    [SerializeField] private AriaHealth health;
 
     [Header("Animator tuning")]
     [SerializeField, Min(0.1f)] private float speedDampTime = 0.12f;
@@ -24,6 +25,8 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
     private static readonly int IsGuarding = Animator.StringToHash("IsGuarding");
     private static readonly int AttackStep = Animator.StringToHash("AttackStep");
     private static readonly int Jump = Animator.StringToHash("Jump");
+    private static readonly int Hit = Animator.StringToHash("Hit");
+    private static readonly int IsDefeated = Animator.StringToHash("IsDefeated");
 
     private bool previousJumpState;
 
@@ -34,6 +37,25 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
         if (playerInput == null) playerInput = GetComponentInParent<AriaPlayerInput>();
         if (combat == null) combat = GetComponentInParent<AriaCombatController>();
         if (guard == null) guard = GetComponentInParent<ReflectiveGuardController>();
+        if (health == null) health = GetComponentInParent<AriaHealth>();
+    }
+
+    private void OnEnable()
+    {
+        if (health != null)
+            health.HitReceived += HandleHitReceived;
+    }
+
+    private void OnDisable()
+    {
+        if (health != null)
+            health.HitReceived -= HandleHitReceived;
+    }
+
+    private void HandleHitReceived()
+    {
+        if (animator != null && animator.isActiveAndEnabled)
+            animator.SetTrigger(Hit);
     }
 
     private void Update()
@@ -45,6 +67,7 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
         animator.SetBool(IsDodging, motor != null && motor.IsDodging);
         animator.SetBool(IsAttacking, combat != null && combat.IsAttacking);
         animator.SetBool(IsGuarding, guard != null && guard.IsActive);
+        animator.SetBool(IsDefeated, health != null && health.IsDefeated);
         animator.SetInteger(AttackStep, combat != null ? combat.CurrentComboStep : 0);
 
         // Grounded state is supplied by the motor through a public property.
