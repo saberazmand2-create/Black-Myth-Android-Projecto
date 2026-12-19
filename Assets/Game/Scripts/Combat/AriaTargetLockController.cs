@@ -68,6 +68,7 @@ public sealed class AriaTargetLockController : MonoBehaviour
 
     public void ClearTarget()
     {
+        UnsubscribeFromCurrentTarget();
         currentTarget = null;
         if (cameraController != null)
             cameraController.ClearLockTarget();
