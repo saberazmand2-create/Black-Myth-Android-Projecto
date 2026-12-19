@@ -165,10 +165,12 @@ public sealed class AriaCombatController : MonoBehaviour
         if (target == null)
             return;
 
-        target.ReceiveDamage(comboDamage[comboIndex]);
-
+        // Apply stagger first so a threshold-breaking hit enters the stagger state
+        // before EnemyHealth publishes its non-lethal hit-reaction event.
         if (target is IStaggerable staggerable)
             staggerable.ApplyStagger(GetCurrentStaggerPower());
+
+        target.ReceiveDamage(comboDamage[comboIndex]);
     }
 
     private void ApplyStrike()
