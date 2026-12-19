@@ -37,6 +37,7 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
         {
             guardianAI.SpecialAttackTelegraphed += HandleSpecialAttackTelegraphed;
             guardianAI.SpecialAttackResolved += HandleSpecialAttackResolved;
+            guardianAI.SpecialAttackCancelled += HandleSpecialAttackResolved;
         }
     }
 
@@ -49,6 +50,7 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
         {
             guardianAI.SpecialAttackTelegraphed -= HandleSpecialAttackTelegraphed;
             guardianAI.SpecialAttackResolved -= HandleSpecialAttackResolved;
+            guardianAI.SpecialAttackCancelled -= HandleSpecialAttackResolved;
         }
     }
 
