@@ -35,6 +35,10 @@ public sealed class AriaCameraController : MonoBehaviour
         if (target == null)
             return;
 
+        // An inactive or destroyed enemy must never remain the camera's lock target.
+        if (lockTarget == null || !lockTarget.gameObject.activeInHierarchy)
+            lockTarget = null;
+
         Vector2 look = playerInput != null ? playerInput.ConsumeLookDelta() : Vector2.zero;
         yaw += look.x * sensitivity;
         pitch -= look.y * sensitivity;
@@ -88,7 +92,7 @@ public sealed class AriaCameraController : MonoBehaviour
 
     public void SetLockTarget(Transform value)
     {
-        lockTarget = value;
+        lockTarget = value != null && value.gameObject.activeInHierarchy ? value : null;
     }
 
     public void ClearLockTarget()
