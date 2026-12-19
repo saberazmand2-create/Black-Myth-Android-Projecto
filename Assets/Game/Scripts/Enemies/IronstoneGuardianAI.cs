@@ -1,0 +1,162 @@
+using UnityEngine;
+
+/// <summary>
+/// Lightweight prototype AI: idle, pursue, and close-range attack.
+/// Uses CharacterController movement and does not require NavMesh.
+/// </summary>
+[RequireComponent(typeof(CharacterController))]
+public sealed class IronstoneGuardianAI : MonoBehaviour
+{
+    private enum State { Idle, Pursue, Attack, Defeated }
+
+    [Header("Target")]
+    [SerializeField] private Transform target;
+    [SerializeField] private AriaHealth targetHealth;
+
+    [Header("Detection and movement")]
+    [SerializeField, Min(0.1f)] private float detectionRange = 10f;
+    [SerializeField, Min(0.1f)] private float attackRange = 2.1f;
+    [SerializeField, Min(0f)] private float moveSpeed = 2.2f;
+    [SerializeField, Min(0f)] private float turnSpeed = 7f;
+    [SerializeField, Min(0f)] private float gravity = 20f;
+
+    [Header("Attack")]
+    [SerializeField, Min(0f)] private float attackDamage = 10f;
+    [SerializeField, Min(0.1f)] private float attackCooldown = 2.0f;
+    [SerializeField, Min(0f)] private float attackWindup = 0.55f;
+
+    private CharacterController controller;
+    private EnemyHealth enemyHealth;
+    private State state = State.Idle;
+    private float verticalVelocity;
+    private float cooldownTimer;
+    private float windupTimer;
+    private bool attackApplied;
+
+    public bool IsDefeated => state == State.Defeated;
+
+    private void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        enemyHealth = GetComponent<EnemyHealth>();
+        if (enemyHealth != null) enemyHealth.Defeated += HandleDefeated;
+    }
+
+    private void OnDestroy()
+    {
+        if (enemyHealth != null) enemyHealth.Defeated -= HandleDefeated;
+    }
+
+    private void Update()
+    {
+        if (IsDefeated || target == null) return;
+
+        float dt = Time.deltaTime;
+        cooldownTimer = Mathf.Max(0f, cooldownTimer - dt);
+
+        Vector3 flatOffset = target.position - transform.position;
+        flatOffset.y = 0f;
+        float distance = flatOffset.magnitude;
+
+        if (targetHealth != null && targetHealth.IsDefeated)
+        {
+            state = State.Idle;
+            ApplyGravity(dt);
+            return;
+        }
+
+        if (distance > detectionRange)
+        {
+            state = State.Idle;
+            ApplyGravity(dt);
+            return;
+        }
+
+        if (distance <= attackRange)
+        {
+            if (state != State.Attack && cooldownTimer <= 0f)
+                BeginAttack();
+
+            if (state == State.Attack)
+                UpdateAttack(dt, flatOffset);
+            else
+                FaceTarget(flatOffset, dt);
+
+            ApplyGravity(dt);
+            return;
+        }
+
+        state = State.Pursue;
+        MoveTowards(flatOffset, dt);
+        ApplyGravity(dt);
+    }
+
+    private void BeginAttack()
+    {
+        state = State.Attack;
+        windupTimer = attackWindup;
+        attackApplied = false;
+    }
+
+    private void UpdateAttack(float dt, Vector3 direction)
+    {
+        FaceTarget(direction, dt);
+        windupTimer -= dt;
+
+        if (!attackApplied && windupTimer <= 0f)
+        {
+            attackApplied = true;
+            if (targetHealth != null &&
+                Vector3.Distance(transform.position, target.position) <= attackRange + 0.35f)
+                targetHealth.ReceiveDamage(attackDamage);
+
+            cooldownTimer = attackCooldown;
+            state = State.Idle;
+        }
+    }
+
+    private void MoveTowards(Vector3 direction, float dt)
+    {
+        FaceTarget(direction, dt);
+        Vector3 velocity = direction.normalized * moveSpeed;
+        velocity.y = verticalVelocity;
+        controller.Move(velocity * dt);
+    }
+
+    private void FaceTarget(Vector3 direction, float dt)
+    {
+        if (direction.sqrMagnitude < 0.001f) return;
+        Quaternion desired = Quaternion.LookRotation(direction.normalized, Vector3.up);
+        transform.rotation = Quaternion.Slerp(transform.rotation, desired, turnSpeed * dt);
+    }
+
+    private void ApplyGravity(float dt)
+    {
+        if (controller.isGrounded && verticalVelocity < 0f)
+            verticalVelocity = -2f;
+        else
+            verticalVelocity -= gravity * dt;
+
+        controller.Move(Vector3.up * verticalVelocity * dt);
+    }
+
+    private void HandleDefeated()
+    {
+        state = State.Defeated;
+        enabled = false;
+    }
+
+    public void SetTarget(Transform newTarget, AriaHealth health)
+    {
+        target = newTarget;
+        targetHealth = health;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, detectionRange);
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, attackRange);
+    }
+}
