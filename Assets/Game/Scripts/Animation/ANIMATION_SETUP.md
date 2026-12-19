@@ -34,7 +34,8 @@ Create:
 - IsMoving — Bool
 - IsAttacking — Bool
 - IsDefeated — Bool
-- Hit — Trigger
+- Hit — Trigger (light hit reaction)
+- HitHeavy — Trigger (heavy hit reaction)
 - IsStaggered — Bool
 - IsPoiseBroken — Bool (bosses only)
 - SpecialAttackType — Int (0 = none, 1 = Ground Slam, 2 = Heavy Strike)
@@ -43,7 +44,9 @@ Create:
 Suggested transitions:
 - Idle to locomotion when IsMoving is true.
 - Locomotion to attack when IsAttacking is true.
-- Any suitable state to Hit Reaction when Hit is triggered; return according to the current AI state.
+- Any suitable state to the light Hit Reaction when Hit is triggered; use HitHeavy for a stronger reaction. Both should return according to the current AI state.
+- Give ordinary hit reactions a short, non-looping duration. The bridge suppresses repeated reactions during a short lock window (0.22 seconds by default); a heavy hit may replace an active light reaction, but not vice versa.
+- Priority order: IsDefeated, then IsStaggered / IsPoiseBroken, then HitHeavy, then Hit. Stagger and poise-break must not be interrupted by ordinary hit reactions.
 - Enter the Stagger state while IsStaggered is true. This should interrupt movement and attack, then return to the state selected by the AI when the bool becomes false.
 - Give IsDefeated the highest priority, followed by IsStaggered; defeat must override hit and stagger reactions.
 - When SpecialAttackTelegraph is triggered, route to a readable anticipation pose/animation based on SpecialAttackType. Return to the appropriate state after the special attack resolves.
