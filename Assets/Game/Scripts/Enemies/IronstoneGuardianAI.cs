@@ -195,6 +195,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
             }
             else
             {
+                CancelNormalAttackIfActive();
                 state = State.Pursue;
                 MoveTowards(flatOffset, dt);
             }
@@ -203,6 +204,7 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
             return;
         }
 
+        CancelNormalAttackIfActive();
         state = State.Pursue;
         MoveTowards(flatOffset, dt);
         ApplyGravity(dt);
