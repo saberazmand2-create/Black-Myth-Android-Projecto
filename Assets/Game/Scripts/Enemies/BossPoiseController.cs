@@ -27,10 +27,12 @@ public sealed class BossPoiseController : MonoBehaviour
 
     private float breakTimer;
     private float recoveryLockoutTimer;
+    private float lastPublishedPoise;
 
     private void Awake()
     {
         CurrentPoise = maxPoise;
+        lastPublishedPoise = CurrentPoise;
         PoiseChanged?.Invoke(CurrentPoise, maxPoise);
     }
 
@@ -46,7 +48,7 @@ public sealed class BossPoiseController : MonoBehaviour
                 IsBroken = false;
                 CurrentPoise = maxPoise * Mathf.Clamp01(poiseAfterBreak);
                 recoveryLockoutTimer = breakRecoveryLockout;
-                PoiseChanged?.Invoke(CurrentPoise, maxPoise);
+                PublishPoiseChanged();
                 PoiseRecovered?.Invoke();
             }
             return;
@@ -62,7 +64,8 @@ public sealed class BossPoiseController : MonoBehaviour
             return;
 
         CurrentPoise = Mathf.Min(maxPoise, CurrentPoise + poiseRecoveryPerSecond * dt);
-        PoiseChanged?.Invoke(CurrentPoise, maxPoise);
+        if (Mathf.Abs(CurrentPoise - lastPublishedPoise) >= 0.5f || CurrentPoise >= maxPoise)
+            PublishPoiseChanged();
     }
 
     public void ApplyPoiseDamage(float amount)
@@ -71,7 +74,7 @@ public sealed class BossPoiseController : MonoBehaviour
             return;
 
         CurrentPoise = Mathf.Max(0f, CurrentPoise - amount);
-        PoiseChanged?.Invoke(CurrentPoise, maxPoise);
+        PublishPoiseChanged();
 
         if (CurrentPoise <= 0f)
         {
@@ -87,6 +90,12 @@ public sealed class BossPoiseController : MonoBehaviour
         breakTimer = 0f;
         recoveryLockoutTimer = 0f;
         CurrentPoise = maxPoise;
+        PublishPoiseChanged();
+    }
+
+    private void PublishPoiseChanged()
+    {
+        lastPublishedPoise = CurrentPoise;
         PoiseChanged?.Invoke(CurrentPoise, maxPoise);
     }
 }
