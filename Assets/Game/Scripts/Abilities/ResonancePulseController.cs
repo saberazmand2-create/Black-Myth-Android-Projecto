@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -16,6 +17,9 @@ public sealed class ResonancePulseController : MonoBehaviour
     [SerializeField] private LayerMask interactableLayers = ~0;
 
     private float cooldownTimer;
+    private readonly Collider[] pulseBuffer = new Collider[24];
+    private readonly HashSet<ResonanceInteractable> activatedThisPulse = new HashSet<ResonanceInteractable>();
+    private bool warnedPulseBufferFull;
 
     public bool IsReady => cooldownTimer <= 0f;
 
@@ -40,20 +44,28 @@ public sealed class ResonancePulseController : MonoBehaviour
 
         cooldownTimer = cooldown;
 
-        Collider[] hits = Physics.OverlapSphere(
-            transform.position, radius, interactableLayers, QueryTriggerInteraction.Collide);
+        int hitCount = Physics.OverlapSphereNonAlloc(
+            transform.position, radius, pulseBuffer, interactableLayers,
+            QueryTriggerInteraction.Collide);
 
-        foreach (Collider hit in hits)
+        if (hitCount >= pulseBuffer.Length && !warnedPulseBufferFull)
         {
-            MonoBehaviour[] components = hit.GetComponentsInParent<MonoBehaviour>();
-            foreach (MonoBehaviour component in components)
-            {
-                if (component is ResonanceInteractable interactable)
-                {
-                    interactable.ActivateResonance();
-                    break;
-                }
-            }
+            warnedPulseBufferFull = true;
+            Debug.LogWarning(
+                "Resonance pulse buffer is full. Increase its capacity if nearby interactables are being missed.",
+                this);
+        }
+
+        activatedThisPulse.Clear();
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider hit = pulseBuffer[i];
+            if (hit == null)
+                continue;
+
+            ResonanceInteractable interactable = hit.GetComponentInParent<ResonanceInteractable>();
+            if (interactable != null && activatedThisPulse.Add(interactable))
+                interactable.ActivateResonance();
         }
 
         return true;
