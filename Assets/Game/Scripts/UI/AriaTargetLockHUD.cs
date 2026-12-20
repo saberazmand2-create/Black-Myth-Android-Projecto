@@ -22,6 +22,9 @@ public sealed class AriaTargetLockHUD : MonoBehaviour
     [SerializeField, Min(0f)] private float screenEdgePadding = 48f;
 
     private RectTransform canvasRect;
+    private float lastDisplayedHealth = float.NaN;
+    private float lastDisplayedMaxHealth = float.NaN;
+    private int lastDisplayedDistanceTenths = int.MinValue;
 
     private void Awake()
     {
@@ -82,17 +85,26 @@ public sealed class AriaTargetLockHUD : MonoBehaviour
             SetVisible(true);
         }
 
-        if (enemyHealthSlider != null)
+        if (enemyHealthSlider != null &&
+            (!Mathf.Approximately(lastDisplayedHealth, enemy.CurrentHealth) ||
+             !Mathf.Approximately(lastDisplayedMaxHealth, enemy.MaxHealth)))
         {
             enemyHealthSlider.minValue = 0f;
             enemyHealthSlider.maxValue = Mathf.Max(1f, enemy.MaxHealth);
             enemyHealthSlider.value = enemy.CurrentHealth;
+            lastDisplayedHealth = enemy.CurrentHealth;
+            lastDisplayedMaxHealth = enemy.MaxHealth;
         }
 
         if (distanceLabel != null)
         {
             float distance = Vector3.Distance(transform.position, enemy.transform.position);
-            distanceLabel.text = distance.ToString("0.0") + " m";
+            int distanceTenths = Mathf.RoundToInt(distance * 10f);
+            if (distanceTenths != lastDisplayedDistanceTenths)
+            {
+                distanceLabel.text = (distanceTenths / 10f).ToString("0.0") + " m";
+                lastDisplayedDistanceTenths = distanceTenths;
+            }
         }
     }
 
