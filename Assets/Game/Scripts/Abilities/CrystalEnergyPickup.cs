@@ -14,7 +14,7 @@ public sealed class CrystalEnergyPickup : MonoBehaviour, IPlayerInteractable
     private void Awake()
     {
         if (energyTarget == null)
-            energyTarget = FindObjectOfType<AriaEnergy>();
+            energyTarget = FindFirstObjectByType<AriaEnergy>();
     }
 
     public bool CanInteract(Transform interactor)
