@@ -11,6 +11,7 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
     [SerializeField] private AriaHealth playerHealth;
     [SerializeField] private AriaPlayerMotor playerMotor;
     [SerializeField] private AriaPlayerInput playerInput;
+    [SerializeField] private AriaCombatController playerCombat;
 
     [Header("Respawn")]
     [SerializeField] private LocalSaveService saveService;
@@ -29,6 +30,7 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
         if (playerHealth == null) playerHealth = GetComponent<AriaHealth>();
         if (playerMotor == null) playerMotor = GetComponent<AriaPlayerMotor>();
         if (playerInput == null) playerInput = GetComponent<AriaPlayerInput>();
+        if (playerCombat == null) playerCombat = GetComponent<AriaCombatController>();
         if (saveService == null) saveService = FindObjectOfType<LocalSaveService>();
     }
 
@@ -51,7 +53,8 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
 
         respawnInProgress = true;
         if (playerMotor != null) playerMotor.enabled = false;
-        if (playerInput != null) playerInput.ClearAllInput();
+        if (playerInput != null) playerInput.SetInputEnabled(false);
+        if (playerCombat != null) playerCombat.CancelCurrentAttack();
         StartCoroutine(RespawnRoutine());
     }
 
@@ -72,7 +75,10 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
         }
 
         if (playerInput != null)
+        {
             playerInput.ClearAllInput();
+            playerInput.SetInputEnabled(true);
+        }
 
         if (enemiesToReset != null)
         {
