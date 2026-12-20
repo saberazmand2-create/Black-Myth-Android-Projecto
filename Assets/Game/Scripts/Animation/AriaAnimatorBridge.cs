@@ -29,8 +29,6 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
     private static readonly int ParrySuccess = Animator.StringToHash("ParrySuccess");
     private static readonly int IsDefeated = Animator.StringToHash("IsDefeated");
 
-    private bool previousJumpState;
-
     private void Awake()
     {
         animator = GetComponent<Animator>();
@@ -43,6 +41,9 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
 
     private void OnEnable()
     {
+        if (playerInput != null)
+            playerInput.JumpPressed += HandleJumpPressed;
+
         if (health != null)
         {
             health.HitReceived += HandleHitReceived;
@@ -52,11 +53,19 @@ public sealed class AriaAnimatorBridge : MonoBehaviour
 
     private void OnDisable()
     {
+        if (playerInput != null)
+            playerInput.JumpPressed -= HandleJumpPressed;
+
         if (health != null)
         {
             health.HitReceived -= HandleHitReceived;
             health.ParrySucceeded -= HandleParrySucceeded;
         }
+    }
+
+    private void HandleJumpPressed()
+    {
+        PlayJumpTrigger();
     }
 
     private void HandleHitReceived()
