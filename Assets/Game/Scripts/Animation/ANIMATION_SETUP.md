@@ -18,7 +18,7 @@ Create these parameters with the exact spelling and type:
 
 Suggested first transitions:
 - Idle/Locomotion driven by MoveSpeed.
-- Jump/Fall/Land driven by IsGrounded and Jump.
+- Jump/Fall/Land driven by IsGrounded and Jump. AriaPlayerInput raises JumpPressed when PressJump() is accepted; AriaAnimatorBridge listens to that event and fires the Jump trigger automatically. The UI jump button only needs to call PressJump().
 - Dodge driven by IsDodging. Use a short dodge clip and return to locomotion when IsDodging becomes false.
 - Staff attack states selected by AttackStep while IsAttacking is true. Use three distinct attack states or a blend/state routing setup for combo steps 1–3.
 - AttackStep represents the strike that is currently playing. It should remain unchanged throughout that swing and change only when the next combo strike actually starts.
