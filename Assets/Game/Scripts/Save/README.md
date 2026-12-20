@@ -38,8 +38,8 @@
 5. Add any enemies that should reset after player respawn to Enemies To Reset.
 6. Ensure each listed enemy has both IronstoneGuardianAI and EnemyHealth.
 
-When Aria's health reaches zero, movement is disabled briefly. The controller
-then restores the saved checkpoint and configured health/energy amounts. If no
+When Aria's health reaches zero, movement is disabled, all incoming mobile input is blocked, and any active player combo is cancelled. The controller
+then restores the saved checkpoint and configured health/energy amounts. Input is re-enabled after respawn setup completes. If no
 valid save exists, it uses the fallback spawn point and restores the configured
 resource amounts. Listed guardian enemies are reactivated and reset.
 
