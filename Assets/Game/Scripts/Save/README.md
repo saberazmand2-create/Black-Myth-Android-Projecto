@@ -23,7 +23,7 @@
 
 ## Current prototype limits
 - One local save slot and schema version 1.
-- Checkpoint position is saved as a world position; scene geometry must remain compatible.
+- Checkpoint position and rotation are saved as world-space values; scene geometry must remain compatible. Loaded rotations are checked for finite, non-zero components and normalized before being applied.
 - Story flags, opened gates, collected pickups, menu UI and scene transitions are not yet persisted.
 - Do not put multiple LocalSaveService instances in the same scene.
 - Unity compilation and Android device testing are still required.
