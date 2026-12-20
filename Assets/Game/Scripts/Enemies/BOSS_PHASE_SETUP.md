@@ -117,7 +117,7 @@ The event-driven HUD controller is located at `Assets/Game/Scripts/UI/BossHUDCon
 8. Enter Play Mode and check that health and poise bars update, the phase label changes at the thresholds, and both normal and special attack warnings count down and disappear after resolution or cancellation.
 9. Confirm a successful parry or stagger cancels the normal-attack warning and triggers the expected stagger state.
 
-The HUD listens to existing events; it does not poll boss health or poise every frame. The countdown updates locally only while a warning is active. The script uses Unity's built-in UI Text and Slider components and does not require TextMeshPro.
+The HUD listens to existing events; it does not poll boss health or poise every frame. The countdown updates locally only while a warning is active. Normal-attack warning state is tracked separately from special-attack type, so the countdown keeps the correct label and the matching resolve/cancel event hides it. Poise recovery notifications are throttled to meaningful changes (0.5 poise by default), while damage and reset changes are still published immediately. The script uses Unity's built-in UI Text and Slider components and does not require TextMeshPro.
 
 If the boss GameObject is deactivated on defeat, the HUD object should remain separate from the boss so the final health update and HUD remain visible. Decide separately whether the HUD should hide after a defeat delay or remain until the encounter ends.
 
