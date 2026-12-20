@@ -21,6 +21,7 @@ public sealed class AriaPlayerInput : MonoBehaviour
     private bool inputEnabled = true;
 
     public bool IsInputEnabled => inputEnabled;
+    public event System.Action JumpPressed;
 
     public Vector2 MoveValue => moveValue;
 
@@ -51,6 +52,7 @@ public sealed class AriaPlayerInput : MonoBehaviour
     {
         if (!inputEnabled) return;
         jumpPressed = true;
+        JumpPressed?.Invoke();
     }
 
     public bool ConsumeJumpPressed()
