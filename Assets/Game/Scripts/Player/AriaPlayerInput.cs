@@ -18,10 +18,15 @@ public sealed class AriaPlayerInput : MonoBehaviour
     private bool guardPressed;
     private bool interactPressed;
 
+    private bool inputEnabled = true;
+
+    public bool IsInputEnabled => inputEnabled;
+
     public Vector2 MoveValue => moveValue;
 
     public void SetMoveInput(Vector2 value)
     {
+        if (!inputEnabled) return;
         moveValue = Vector2.ClampMagnitude(value, 1f);
 
         if (moveValue.magnitude < movementDeadZone)
@@ -31,6 +36,7 @@ public sealed class AriaPlayerInput : MonoBehaviour
     /// <summary>Call with the pointer's delta for this frame, not its absolute screen position.</summary>
     public void AddLookDelta(Vector2 delta)
     {
+        if (!inputEnabled) return;
         lookDelta += delta;
     }
 
@@ -43,6 +49,7 @@ public sealed class AriaPlayerInput : MonoBehaviour
 
     public void PressJump()
     {
+        if (!inputEnabled) return;
         jumpPressed = true;
     }
 
@@ -55,6 +62,7 @@ public sealed class AriaPlayerInput : MonoBehaviour
 
     public void PressDodge()
     {
+        if (!inputEnabled) return;
         dodgePressed = true;
     }
 
@@ -67,6 +75,7 @@ public sealed class AriaPlayerInput : MonoBehaviour
 
     public void PressAttack()
     {
+        if (!inputEnabled) return;
         attackPressed = true;
     }
 
@@ -77,7 +86,8 @@ public sealed class AriaPlayerInput : MonoBehaviour
         return value;
     }
 
-    public void PressAbility() { abilityPressed = true; }
+    public void PressAbility() {
+        if (!inputEnabled) return; abilityPressed = true; }
 
     public bool ConsumeAbilityPressed()
     {
@@ -86,7 +96,8 @@ public sealed class AriaPlayerInput : MonoBehaviour
         return value;
     }
 
-    public void PressGuard() { guardPressed = true; }
+    public void PressGuard() {
+        if (!inputEnabled) return; guardPressed = true; }
 
     public bool ConsumeGuardPressed()
     {
@@ -95,13 +106,22 @@ public sealed class AriaPlayerInput : MonoBehaviour
         return value;
     }
 
-    public void PressInteract() { interactPressed = true; }
+    public void PressInteract() {
+        if (!inputEnabled) return; interactPressed = true; }
 
     public bool ConsumeInteractPressed()
     {
         bool value = interactPressed;
         interactPressed = false;
         return value;
+    }
+
+    /// <summary>Enables or blocks all incoming mobile input. Blocking also clears queued input.</summary>
+    public void SetInputEnabled(bool enabled)
+    {
+        inputEnabled = enabled;
+        if (!enabled)
+            ClearAllInput();
     }
 
     public void ClearMovement()
