@@ -24,6 +24,7 @@ public sealed class BossHUDController : MonoBehaviour
 
     private float warningTimeRemaining;
     private bool warningActive;
+    private bool normalAttackWarning;
 
     private void OnEnable()
     {
@@ -48,8 +49,8 @@ public sealed class BossHUDController : MonoBehaviour
         if (specialAttackAlertText != null)
         {
             int seconds = Mathf.CeilToInt(warningTimeRemaining);
-            specialAttackAlertText.text = GetAttackLabel(activeAttackType) +
-                " ـ آماده‌باش: " + seconds;
+            string attackLabel = normalAttackWarning ? "ضربه معمولی" : GetAttackLabel(activeAttackType);
+            specialAttackAlertText.text = attackLabel + " ـ آماده‌باش: " + seconds;
         }
 
         if (warningTimeRemaining <= 0f)
@@ -131,7 +132,7 @@ public sealed class BossHUDController : MonoBehaviour
 
     private void HandleNormalAttackTelegraphed(float radius, float warningSeconds)
     {
-        activeAttackType = BossSpecialAttackType.HeavyStrike;
+        normalAttackWarning = true;
         warningTimeRemaining = Mathf.Max(0f, warningSeconds);
         warningActive = true;
 
@@ -144,14 +145,14 @@ public sealed class BossHUDController : MonoBehaviour
 
     private void HandleNormalAttackFinished()
     {
-        if (warningActive && specialAttackAlertText != null &&
-            specialAttackAlertText.text.StartsWith("ضربه معمولی"))
+        if (warningActive && normalAttackWarning)
             HideSpecialAttackAlert();
     }
 
     private void HandleSpecialAttackTelegraphed(
         BossSpecialAttackType attackType, float radius, float warningSeconds)
     {
+        normalAttackWarning = false;
         activeAttackType = attackType;
         warningTimeRemaining = Mathf.Max(0f, warningSeconds);
         warningActive = true;
@@ -164,7 +165,7 @@ public sealed class BossHUDController : MonoBehaviour
 
     private void HandleSpecialAttackFinished(BossSpecialAttackType attackType)
     {
-        if (warningActive && attackType == activeAttackType)
+        if (warningActive && !normalAttackWarning && attackType == activeAttackType)
             HideSpecialAttackAlert();
     }
 
@@ -173,10 +174,7 @@ public sealed class BossHUDController : MonoBehaviour
         if (specialAttackAlertText == null)
             return;
 
-        string label = specialAttackAlertText.text.StartsWith("ضربه معمولی")
-            ? "ضربه معمولی"
-            : GetAttackLabel(activeAttackType);
-        specialAttackAlertText.text = label +
+        specialAttackAlertText.text = GetAttackLabel(activeAttackType) +
             " ـ آماده‌باش: " + Mathf.CeilToInt(warningTimeRemaining);
     }
 
@@ -206,6 +204,7 @@ public sealed class BossHUDController : MonoBehaviour
     private void HideSpecialAttackAlert()
     {
         warningActive = false;
+        normalAttackWarning = false;
         warningTimeRemaining = 0f;
 
         if (specialAttackAlertRoot != null && specialAttackAlertRoot.activeSelf)
