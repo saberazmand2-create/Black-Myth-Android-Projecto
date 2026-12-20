@@ -15,6 +15,10 @@
 7. For a first test, connect a UI joystick's normalized Vector2 to `SetMoveInput`.
 8. Connect pointer drag deltas to `AddLookDelta`, and UI button click events to `PressJump` / `PressDodge`.
 
+## Input lock
+- `AriaPlayerInput.SetInputEnabled(false)` blocks joystick, camera-look and action-button input and clears queued input.
+- `AriaDeathRespawnController` locks input and cancels the active combo on player defeat, then unlocks input after respawn.
+
 ## Prototype notes
 - These scripts use Unity's built-in CharacterController and do not require a third-party package.
 - Dodge currently only exposes its input event; the dodge movement is intentionally a later combat milestone.
