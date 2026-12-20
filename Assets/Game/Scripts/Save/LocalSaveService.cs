@@ -186,9 +186,11 @@ public sealed class LocalSaveService : MonoBehaviour
                 !IsFinite(data.playerHealth) || !IsFinite(data.playerEnergy) ||
                 !IsFinite(data.checkpointPosition.x) ||
                 !IsFinite(data.checkpointPosition.y) ||
-                !IsFinite(data.checkpointPosition.z))
+                !IsFinite(data.checkpointPosition.z) ||
+                !IsValidRotation(data.checkpointRotation))
                 return null;
 
+            data.checkpointRotation = data.checkpointRotation.normalized;
             data.playerHealth = Mathf.Clamp(data.playerHealth, 0f, playerHealth != null ? playerHealth.MaxHealth : 100f);
             data.playerEnergy = Mathf.Clamp(data.playerEnergy, 0f, playerEnergy != null ? playerEnergy.MaxEnergy : 100f);
             return data;
@@ -198,6 +200,18 @@ public sealed class LocalSaveService : MonoBehaviour
             Debug.LogWarning("LocalSaveService: Could not read save file: " + exception.Message, this);
             return null;
         }
+    }
+
+    private static bool IsValidRotation(Quaternion rotation)
+    {
+        if (!IsFinite(rotation.x) || !IsFinite(rotation.y) ||
+            !IsFinite(rotation.z) || !IsFinite(rotation.w))
+            return false;
+
+        float magnitudeSquared = rotation.x * rotation.x +
+            rotation.y * rotation.y + rotation.z * rotation.z +
+            rotation.w * rotation.w;
+        return IsFinite(magnitudeSquared) && magnitudeSquared > 0.000001f;
     }
 
     private static bool IsFinite(float value)
