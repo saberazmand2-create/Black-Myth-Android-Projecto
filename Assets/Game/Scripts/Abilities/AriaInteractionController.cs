@@ -10,11 +10,13 @@ public sealed class AriaInteractionController : MonoBehaviour
     [SerializeField] private AriaPlayerInput playerInput;
     [SerializeField] private Transform interactionOrigin;
     [SerializeField, Min(0.25f)] private float interactionRadius = 2.5f;
+    [SerializeField, Min(0.02f)] private float refreshInterval = 0.1f;
     [SerializeField, Range(-1f, 1f)] private float minimumForwardDot = 0.1f;
     [SerializeField] private LayerMask interactableLayers = ~0;
 
     private readonly Collider[] results = new Collider[24];
     private IPlayerInteractable currentTarget;
+    private float refreshTimer;
 
     public event Action<string> PromptChanged;
 
@@ -29,14 +31,22 @@ public sealed class AriaInteractionController : MonoBehaviour
 
     private void Update()
     {
-        RefreshTarget();
-
-        if (playerInput != null && playerInput.ConsumeInteractPressed() &&
-            currentTarget != null && currentTarget.CanInteract(transform))
+        refreshTimer -= Time.deltaTime;
+        if (refreshTimer <= 0f)
         {
-            currentTarget.Interact(transform);
             RefreshTarget();
-            PromptChanged?.Invoke(currentTarget == null ? string.Empty : currentTarget.InteractionPrompt);
+            refreshTimer = refreshInterval;
+        }
+
+        if (playerInput != null && playerInput.ConsumeInteractPressed())
+        {
+            // Refresh immediately on input so interaction never relies on a stale target.
+            RefreshTarget();
+            if (currentTarget != null && currentTarget.CanInteract(transform))
+            {
+                currentTarget.Interact(transform);
+                RefreshTarget();
+            }
         }
     }
 
