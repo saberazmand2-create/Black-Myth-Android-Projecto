@@ -114,6 +114,19 @@ public sealed class AriaCombatController : MonoBehaviour
         }
     }
 
+    /// <summary>Cancels the current combo and clears buffered input, for example when the player is defeated.</summary>
+    public void CancelCurrentAttack()
+    {
+        attacking = false;
+        attackTimer = 0f;
+        hitApplied = false;
+        bufferedAttack = false;
+        comboChainFinished = false;
+        comboIndex = 0;
+        activeComboStep = 1;
+        hitThisStrike.Clear();
+    }
+
     private void TryStartAttack()
     {
         if (comboDamage == null || comboDamage.Length == 0)
