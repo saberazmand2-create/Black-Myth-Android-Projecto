@@ -5,7 +5,6 @@
 - Unity Editor: **6000.6.12f1 (Unity 6.7 LTS)**
 - Target platform: Android
 - Render pipeline: URP is the intended target, but its package is deliberately not pinned here until its exact version is confirmed in this Editor release.
-- UI dependency: Unity UI (UGUI) package 2.0.0.
 
 The editor version is recorded in `ProjectSettings/ProjectVersion.txt`. Do not open and resave the project with a different Editor version without reviewing the upgrade.
 
@@ -22,7 +21,7 @@ Unity Editor is not supported as a normal Android-phone editor. A phone can revi
 
 1. Clone or download the repository on a supported desktop.
 2. Open the repository root as the Unity project using Editor 6000.6.12f1.
-3. Allow Package Manager to resolve `Packages/manifest.json`.
+3. Allow Package Manager to resolve `Packages/manifest.json`. Unity UI (UGUI) is supplied as a Unity core package; keep the Editor-matched package version rather than pinning an arbitrary version here.
 4. Wait for asset import to finish and inspect the Console.
 5. Confirm the existing C# scripts compile before adding new packages or changing code.
 6. Add the matching URP package through Package Manager only after confirming the version offered as compatible with this Editor. Then create and assign the URP pipeline assets in the Editor.
