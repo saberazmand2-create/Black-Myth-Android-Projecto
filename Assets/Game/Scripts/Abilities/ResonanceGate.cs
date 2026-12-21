@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -15,6 +16,7 @@ public sealed class ResonanceGate : MonoBehaviour, ResonanceInteractable
     private bool isOpen;
 
     public bool IsOpen => isOpen;
+    public event Action Opened;
 
     private void Awake()
     {
@@ -32,6 +34,10 @@ public sealed class ResonanceGate : MonoBehaviour, ResonanceInteractable
 
     public void ActivateResonance()
     {
+        if (isOpen)
+            return;
+
         isOpen = true;
+        Opened?.Invoke();
     }
 }
