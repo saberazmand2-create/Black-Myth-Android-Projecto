@@ -33,6 +33,18 @@ public sealed class LevelFlowZone : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        TryActivate(other);
+    }
+
+    private void OnTriggerStay(Collider other)
+    {
+        // Keep checking while the player remains inside. This handles entering
+        // the zone before its prerequisite objective has been completed.
+        TryActivate(other);
+    }
+
+    private void TryActivate(Collider other)
+    {
         if (activated || levelFlow == null || !other.CompareTag(playerTag))
             return;
 
