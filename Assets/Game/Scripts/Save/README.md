@@ -22,9 +22,12 @@
 - Save data stays on the device in Unity's persistent data directory.
 
 ## Current prototype limits
-- One local save slot and schema version 1.
+- One local save slot. Schema version 2 stores inventory; version 1 saves are migrated in memory on load and written as version 2 on the next successful save.
 - Checkpoint position and rotation are saved as world-space values; scene geometry must remain compatible. Loaded rotations are checked for finite, non-zero components and normalized before being applied.
-- Story flags, opened gates, collected pickups, menu UI and scene transitions are not yet persisted.
+- Story flags, opened gates, collected pickups, menu UI and scene transitions are not yet persisted. Inventory entries are stored by stable item ID and quantity.
+- Assign the project's ItemCatalog asset to the Inventory section of LocalSaveService. Without a valid catalog, inventory add/remove operations are rejected; loaded entries are retained.
+- Access runtime inventory through LocalSaveService.Inventory. Successful inventory changes trigger an immediate save while preserving the current saved checkpoint and player resource snapshot.
+- Unknown item IDs are retained in the save data and are not silently deleted during load or subsequent inventory snapshots.
 - Do not put multiple LocalSaveService instances in the same scene.
 - Unity compilation and Android device testing are still required.
 
