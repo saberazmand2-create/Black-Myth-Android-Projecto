@@ -2,26 +2,27 @@
 
 ## Project status
 
-- GitHub repository access: read and write verified.
+- GitHub repository access: read and write previously verified.
 - Repository: saberazmand2-create/Black-Myth-Android-Projecto
-- Current implementation status: planning and coordination setup only.
-- No game build, APK, automated agent network, or tested Unity project has been created by this document.
+- Current implementation status: gameplay C# scripts and technical/design documentation are present in the repository.
+- Unity Editor compilation, scene creation, prefab creation, Play Mode, Android build, and device testing have not been verified.
+- No automated agent network or tested Android build has been created by this document.
 
 ## Goal
 
 Create a low-cost coordination workflow for the project using GitHub as the shared source of truth. Start with free/manual workflows. Add API-driven automation only when a provider offers an accessible integration within the approved budget.
 
-## Roles
+## Current proposed roles
 
 | Agent | Proposed responsibility | Expected deliverable |
 |---|---|---|
 | ChatGPT | Project coordination, task breakdown, integration review, documentation | Approved task definitions, integration notes, review summaries |
 | DeepSeek | Unity and C# implementation support | Small, documented code changes and implementation notes |
-| Mistral | Story, quests, level and progression design | Design documents and level briefs |
-| Grok | Character, creature, enemy and environment concepts | Concept briefs and asset specifications |
-| Hoosha | Visual, animation and combat-media support | Generated media where supported, animation briefs and references |
+| Vibe (replaces Mistral) | Story, quests, level and progression design; confirm the exact Vibe service and capabilities before assigning tasks | Original design documents and level briefs |
+| Grok | Character, creature, enemy and environment concept proposals | Original concept briefs and asset specifications |
+| Hoosha | Animation workflow research and technical recommendations | Research reports; no generation or credit use without separate explicit approval |
 
-These are proposed responsibilities, not evidence that the services are connected to one another.
+Mistral is not a separate active agent in the current roster. Vibe is the intended replacement. These are proposed responsibilities, not evidence that the services are connected to one another or have repository access.
 
 ## Workflow
 
