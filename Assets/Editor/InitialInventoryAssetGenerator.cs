@@ -107,7 +107,16 @@ public static class InitialInventoryAssetGenerator
         string assetPath = FolderPath + "/" + spec.FileName + ".asset";
         ItemDefinition existing = AssetDatabase.LoadAssetAtPath<ItemDefinition>(assetPath);
         if (existing != null)
+        {
+            if (existing.ItemId != spec.Id)
+            {
+                Debug.LogError("[Eldara] Existing asset has an unexpected ID at " + assetPath +
+                    ". Expected " + spec.Id + " but found " + existing.ItemId + ".");
+                return null;
+            }
+
             return existing;
+        }
 
         ItemDefinition definition = ScriptableObject.CreateInstance<ItemDefinition>();
         SerializedObject serializedDefinition = new SerializedObject(definition);
