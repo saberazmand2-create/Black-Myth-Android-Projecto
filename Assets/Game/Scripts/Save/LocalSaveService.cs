@@ -25,6 +25,7 @@ public sealed class LocalSaveService : MonoBehaviour
     private string SavePath => Path.Combine(Application.persistentDataPath, "aria_save.json");
     private string BackupPath => SavePath + ".bak";
     private InventoryService inventoryService;
+    private bool lastReadUsedBackup;
 
     public bool HasValidSave { get; private set; }
     public string CurrentCheckpointId { get; private set; } = "ravine_start";
@@ -221,11 +222,15 @@ public sealed class LocalSaveService : MonoBehaviour
 
             if (File.Exists(SavePath))
             {
-                File.Copy(SavePath, BackupPath, true);
+                // Do not overwrite a known-good backup with a corrupt main file
+                // when this write follows recovery from the backup.
+                if (!lastReadUsedBackup)
+                    File.Copy(SavePath, BackupPath, true);
                 File.Delete(SavePath);
             }
 
             File.Move(temporaryPath, SavePath);
+            lastReadUsedBackup = false;
             return true;
         }
         catch (Exception exception)
@@ -238,13 +243,17 @@ public sealed class LocalSaveService : MonoBehaviour
 
     private GameSaveData ReadSaveWithBackup()
     {
+        lastReadUsedBackup = false;
         GameSaveData data = TryRead(SavePath);
         if (data != null)
             return data;
 
         data = TryRead(BackupPath);
         if (data != null)
+        {
+            lastReadUsedBackup = true;
             Debug.LogWarning("LocalSaveService: Main save was invalid; loaded backup.", this);
+        }
 
         return data;
     }
