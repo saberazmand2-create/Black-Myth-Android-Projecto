@@ -2,28 +2,27 @@
 
 Project: Original Android third-person action game (Unity)
 Repository: saberazmand2-create/Black-Myth-Android-Projecto
-Status: Coordination plan; no external agent has been connected or authorized by this document.
+Status: Coordination plan; no external agent has been connected to another agent or authorized by this document.
 
 ## 1. Ground rules
 
-- The project must remain an original work. Do not copy Black Myth: Wukong characters, story, maps, code, models, animations, audio, UI, or other proprietary assets.
+- The project must remain an original work. Do not copy proprietary characters, story, maps, code, models, animations, audio, UI, or other protected assets from existing games.
 - Prefer free tools and workflows. Do not start a paid plan, purchase an asset, or spend generation credits without the user's explicit approval.
 - Never share passwords, API keys, access tokens, or private account data with an agent.
 - Do not claim a change is tested unless it has actually been built and tested in the relevant environment.
 - Unity Editor, scene wiring, Animator setup, profiling, and Android device testing still require a compatible Unity environment. Phone-only GitHub edits do not replace those checks.
 
-## 2. Roles and boundaries
+## 2. Current proposed roles and boundaries
 
 | Role | Responsibility | Must deliver |
 | --- | --- | --- |
 | ChatGPT — technical coordinator/reviewer | Break work into tasks, check architecture, review changes, verify repository contents, report risks and test status. | Task brief, review notes, acceptance decision. |
 | DeepSeek — Unity/C# implementation candidate | Implement only assigned Unity scripts or technical documentation. | Changed file list, design explanation, assumptions, test evidence, known limitations. |
-| Mistral — game/level design candidate | Propose original story beats, encounters, level flow, objectives, and progression. | Design document with gameplay purpose, dependencies, and scope. |
-| Grok — visual design candidate | Propose original characters, creatures, props, and environment concepts. | Original concept brief and production constraints; no copied/reference assets without permission. |
-| Hoosha — animation/combat research candidate | Research animation workflows and combat-animation requirements. | Research report and implementation recommendations. No media generation or credit use without explicit approval. |
-| Vibe — identity and capability pending | Not assigned any task until the exact app/service and its capabilities are confirmed by the user. | None until confirmed. |
+| Vibe — narrative and level-design candidate (replaces Mistral) | Propose original story structure, quests, level flow, objectives, and progression. Confirm the exact Vibe app/service and its capabilities before assigning work. | Original design document with gameplay purpose, dependencies, and scope. |
+| Grok — visual-design candidate | Propose original character, creature, prop, and environment concepts. | Original concept brief and production constraints; no copied/reference assets without permission. |
+| Hoosha — animation-workflow research candidate | Research animation workflows and technical requirements. | Research report and implementation recommendations. No media generation or credit use without explicit approval. |
 
-These are proposed responsibilities, not proof that the services are currently connected to one another or can access the repository.
+Mistral is no longer a separate active agent in this roster; Vibe is the intended replacement. These are proposed roles, not proof that the services are connected to one another or can access the repository. Confirm each service's actual identity, capabilities, and access separately.
 
 ## 3. Task hand-off template
 
@@ -69,6 +68,6 @@ A task is accepted only when:
 
 ## 7. Current project readiness and limits
 
-The repository contains gameplay scripts and technical setup documents for the prototype, but it is not yet a complete Unity project with scenes, prefabs, final character assets, animation clips, or a tested Android build. Agent collaboration can begin with documentation, code review, and small script tasks; visual integration and device validation remain pending.
+The repository contains gameplay scripts and technical setup documents, but it is not yet a complete Unity project with scenes, prefabs, final character assets, animation clips, or a tested Android build. Code and documentation work has begun; visual integration and device validation remain pending.
 
 This protocol is a coordination document. It does not connect agents, create automation, grant repository permissions, or start any external agent task.
