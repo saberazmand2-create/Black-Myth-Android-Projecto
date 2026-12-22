@@ -66,7 +66,7 @@ public sealed class InventoryService
 
         InventoryChanged?.Invoke();
         ItemAdded?.Invoke(itemId, quantity);
-        return Result(InventoryOperationStatus.Success, itemId, entry.quantity);
+        return new InventoryOperationResult(InventoryOperationStatus.Success, itemId, quantity, entry.quantity);
     }
 
     public InventoryOperationResult RemoveItem(string itemId, int quantity)
@@ -97,7 +97,7 @@ public sealed class InventoryService
 
         InventoryChanged?.Invoke();
         ItemRemoved?.Invoke(itemId, quantity);
-        return Result(InventoryOperationStatus.Success, itemId, remaining);
+        return new InventoryOperationResult(InventoryOperationStatus.Success, itemId, quantity, remaining);
     }
 
     public InventorySaveData GetDataSnapshot()
