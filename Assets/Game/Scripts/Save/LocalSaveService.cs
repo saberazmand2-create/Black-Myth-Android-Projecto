@@ -3,26 +3,32 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// Small, offline, single-slot save service with a backup recovery file.
-/// Add one instance to the gameplay scene and assign the player references.
+/// Offline, single-slot save service with backup recovery and inventory persistence.
+/// Version 1 saves are migrated in memory to version 2 without losing player data.
 /// </summary>
 public sealed class LocalSaveService : MonoBehaviour
 {
-    private const int CurrentSchemaVersion = 1;
+    private const int CurrentSchemaVersion = 2;
+    private const int LegacySchemaVersion = 1;
 
     [Header("Player references")]
     [SerializeField] private Transform playerRoot;
     [SerializeField] private AriaHealth playerHealth;
     [SerializeField] private AriaEnergy playerEnergy;
 
+    [Header("Inventory")]
+    [SerializeField] private ItemCatalog itemCatalog;
+
     [Header("Save settings")]
     [SerializeField] private string initialLevelId = "level_01_echoing_ravine";
 
     private string SavePath => Path.Combine(Application.persistentDataPath, "aria_save.json");
     private string BackupPath => SavePath + ".bak";
+    private InventoryService inventoryService;
 
     public bool HasValidSave { get; private set; }
     public string CurrentCheckpointId { get; private set; } = "ravine_start";
+    public InventoryService Inventory => inventoryService;
 
     private void Awake()
     {
@@ -32,11 +38,19 @@ public sealed class LocalSaveService : MonoBehaviour
             playerHealth = playerRoot.GetComponent<AriaHealth>();
         if (playerEnergy == null && playerRoot != null)
             playerEnergy = playerRoot.GetComponent<AriaEnergy>();
+
+        BindInventory(new InventorySaveData());
     }
 
     private void Start()
     {
         LoadAndApply();
+    }
+
+    private void OnDestroy()
+    {
+        if (inventoryService != null)
+            inventoryService.InventoryChanged -= HandleInventoryChanged;
     }
 
     public bool SaveCheckpoint(string checkpointId, Transform spawnPoint)
@@ -57,7 +71,8 @@ public sealed class LocalSaveService : MonoBehaviour
             checkpointRotation = spawnPoint.rotation,
             playerHealth = playerHealth.CurrentHealth,
             playerEnergy = playerEnergy.CurrentEnergy,
-            savedAtUtc = DateTime.UtcNow.ToString("o")
+            savedAtUtc = DateTime.UtcNow.ToString("o"),
+            inventory = GetInventorySnapshot()
         };
 
         if (!WriteSave(data))
@@ -68,12 +83,48 @@ public sealed class LocalSaveService : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Saves only the current inventory while preserving the saved checkpoint and resources.
+    /// If no save exists yet, creates a baseline snapshot from the current player state.
+    /// </summary>
+    public bool SaveInventory()
+    {
+        if (inventoryService == null || playerRoot == null ||
+            playerHealth == null || playerEnergy == null)
+            return false;
+
+        GameSaveData data = ReadSaveWithBackup();
+        if (data == null)
+        {
+            data = new GameSaveData
+            {
+                levelId = initialLevelId,
+                checkpointId = CurrentCheckpointId,
+                checkpointPosition = playerRoot.position,
+                checkpointRotation = playerRoot.rotation,
+                playerHealth = playerHealth.CurrentHealth,
+                playerEnergy = playerEnergy.CurrentEnergy
+            };
+        }
+
+        data.schemaVersion = CurrentSchemaVersion;
+        data.inventory = GetInventorySnapshot();
+        data.savedAtUtc = DateTime.UtcNow.ToString("o");
+
+        if (!WriteSave(data))
+            return false;
+
+        HasValidSave = true;
+        return true;
+    }
+
     public bool LoadAndApply()
     {
         GameSaveData data = ReadSaveWithBackup();
         if (data == null)
         {
             HasValidSave = false;
+            BindInventory(new InventorySaveData());
             return false;
         }
 
@@ -87,12 +138,14 @@ public sealed class LocalSaveService : MonoBehaviour
         playerHealth.SetHealthFromSave(data.playerHealth);
         playerEnergy.SetEnergyFromSave(data.playerEnergy);
         CurrentCheckpointId = data.checkpointId;
+        BindInventory(data.inventory);
         HasValidSave = true;
         return true;
     }
 
     /// <summary>
     /// Restores the saved checkpoint and replenishes player resources for a respawn.
+    /// Inventory remains bound to the loaded save data.
     /// </summary>
     public bool RestoreCheckpointForRespawn(float healthFraction, float energyFraction)
     {
@@ -124,11 +177,34 @@ public sealed class LocalSaveService : MonoBehaviour
             if (File.Exists(BackupPath)) File.Delete(BackupPath);
             HasValidSave = false;
             CurrentCheckpointId = "ravine_start";
+            BindInventory(new InventorySaveData());
         }
         catch (Exception exception)
         {
             Debug.LogError("LocalSaveService: Could not delete save: " + exception.Message, this);
         }
+    }
+
+    private void BindInventory(InventorySaveData data)
+    {
+        if (inventoryService != null)
+            inventoryService.InventoryChanged -= HandleInventoryChanged;
+
+        inventoryService = new InventoryService(itemCatalog, data ?? new InventorySaveData());
+        inventoryService.InventoryChanged += HandleInventoryChanged;
+    }
+
+    private InventorySaveData GetInventorySnapshot()
+    {
+        return inventoryService != null
+            ? inventoryService.GetDataSnapshot()
+            : new InventorySaveData();
+    }
+
+    private void HandleInventoryChanged()
+    {
+        if (!SaveInventory())
+            Debug.LogWarning("LocalSaveService: Inventory changed in memory but could not be saved.", this);
     }
 
     private bool WriteSave(GameSaveData data)
@@ -181,7 +257,8 @@ public sealed class LocalSaveService : MonoBehaviour
         try
         {
             GameSaveData data = JsonUtility.FromJson<GameSaveData>(File.ReadAllText(path));
-            if (data == null || data.schemaVersion != CurrentSchemaVersion ||
+            if (data == null ||
+                (data.schemaVersion != LegacySchemaVersion && data.schemaVersion != CurrentSchemaVersion) ||
                 string.IsNullOrWhiteSpace(data.checkpointId) ||
                 !IsFinite(data.playerHealth) || !IsFinite(data.playerEnergy) ||
                 !IsFinite(data.checkpointPosition.x) ||
@@ -189,6 +266,25 @@ public sealed class LocalSaveService : MonoBehaviour
                 !IsFinite(data.checkpointPosition.z) ||
                 !IsValidRotation(data.checkpointRotation))
                 return null;
+
+            // Version 1 did not contain inventory. Migration starts with an empty inventory
+            // and retains all checkpoint/resource fields from the old save.
+            if (data.schemaVersion == LegacySchemaVersion)
+            {
+                data.inventory = new InventorySaveData();
+                data.schemaVersion = CurrentSchemaVersion;
+            }
+            else if (data.inventory == null)
+            {
+                data.inventory = new InventorySaveData();
+            }
+
+            string inventoryError;
+            if (!data.inventory.TryValidateStructure(out inventoryError))
+            {
+                Debug.LogWarning("LocalSaveService: Inventory data is invalid: " + inventoryError, this);
+                return null;
+            }
 
             data.checkpointRotation = data.checkpointRotation.normalized;
             data.playerHealth = Mathf.Clamp(data.playerHealth, 0f, playerHealth != null ? playerHealth.MaxHealth : 100f);
