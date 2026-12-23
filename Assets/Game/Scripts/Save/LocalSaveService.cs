@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Offline, single-slot save service with backup recovery and inventory persistence.
-/// Version 1 saves are migrated in memory to version 2 without losing player data.
+/// Version 1 and 2 saves are migrated in memory to version 3 without losing prior player data.
 /// </summary>
 public sealed class LocalSaveService : MonoBehaviour
 {
