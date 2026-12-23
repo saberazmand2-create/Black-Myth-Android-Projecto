@@ -78,6 +78,9 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
 
         animator.ResetTrigger(Hit);
         animator.ResetTrigger(HitHeavy);
+        animator.ResetTrigger(AttackTelegraph);
+        animator.ResetTrigger(SpecialAttackTelegraph);
+        animator.SetInteger(SpecialAttackType, 0);
         animator.SetBool(IsAttacking, false);
         animator.SetBool(IsMoving, false);
         animator.SetBool(IsStaggered, false);
@@ -149,6 +152,15 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
                         (guardianAI != null && guardianAI.IsDefeated);
 
         animator.SetBool(IsDefeated, defeated);
+        if (defeated)
+        {
+            animator.SetBool(IsStaggered, false);
+            animator.SetBool(IsPoiseBroken, false);
+            animator.SetBool(IsAttacking, false);
+            animator.SetBool(IsMoving, false);
+            return;
+        }
+
         animator.SetBool(IsStaggered, guardianAI != null && guardianAI.IsStaggered);
         animator.SetBool(IsPoiseBroken, bossPoise != null && bossPoise.IsBroken);
         animator.SetBool(IsAttacking, guardianAI != null && guardianAI.IsAttacking);
