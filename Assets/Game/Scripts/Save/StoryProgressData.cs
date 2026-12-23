@@ -85,6 +85,13 @@ public sealed class MissionProgressEntry
     public int status;
     public string objectiveId;
 
+    public MissionProgressEntry()
+    {
+        missionId = string.Empty;
+        status = 0;
+        objectiveId = string.Empty;
+    }
+
     public MissionProgressEntry(string missionId, int status, string objectiveId)
     {
         this.missionId = missionId;
