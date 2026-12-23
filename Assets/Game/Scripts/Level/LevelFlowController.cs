@@ -33,6 +33,7 @@ public sealed class LevelFlowController : MonoBehaviour
 
     public StageState CurrentState { get; private set; } = StageState.Exploring;
     public event Action<StageState> StateChanged;
+    public event Action<StageState> StateRestored;
     public event Action LevelCompleted;
 
     private void Awake()
@@ -153,11 +154,11 @@ public sealed class LevelFlowController : MonoBehaviour
             restoredState = StageState.Exploring;
         }
 
-        if (CurrentState != restoredState)
-        {
-            CurrentState = restoredState;
-            StateChanged?.Invoke(CurrentState);
-        }
+        // Notify restoration before the general state event so transient UI can
+        // synchronize without presenting a false "new objective" notification.
+        CurrentState = restoredState;
+        StateRestored?.Invoke(CurrentState);
+        StateChanged?.Invoke(CurrentState);
 
         // Older schema saves may have world flags but no mission record yet.
         // Mirror the already-restored objective state without replaying story events.
