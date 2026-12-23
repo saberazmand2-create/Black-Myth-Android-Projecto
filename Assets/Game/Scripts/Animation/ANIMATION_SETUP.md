@@ -60,7 +60,7 @@ Suggested transitions:
 
 ## Current limitation
 The bridges only send parameters. AriaAnimatorBridge now sends IsGuarding from ReflectiveGuardController.IsActive. GuardianAnimatorBridge also forwards special-attack telegraph events to SpecialAttackType and SpecialAttackTelegraph. Actual animation clips, Avatar setup, transitions,
-blend trees, animation events, and visual testing still need to be created in Unity. Hit triggers are emitted only for non-lethal damage. The current EnemyHealth disables a defeated enemy immediately, so its defeat animation cannot play yet; that needs a separate defeat-delay/lifecycle stage.
+blend trees, animation events, and visual testing still need to be created in Unity. Hit triggers are emitted only for non-lethal damage. Since Stage 66, GuardianAnimatorBridge receives the Defeated event immediately; EnemyHealth keeps the GameObject active for a configurable defeat delay (2.5 seconds by default), allowing the Animator to play its defeat state before deactivation.
 No proprietary game animations or Black Myth: Wukong assets are included.
 
 ## Timed parry animation hook
@@ -90,3 +90,15 @@ No proprietary game animations or Black Myth: Wukong assets are included.
 ## Guardian normal attack warning (Stage 34)
 
 Add a Trigger parameter named `AttackTelegraph` to the Guardian Animator Controller. Connect it to a short, clearly readable normal-attack windup animation. `GuardianAnimatorBridge` fires this trigger when `IronstoneGuardianAI` begins a normal melee windup. Keep this cue visually distinct from `SpecialAttackTelegraph`, which is reserved for Ground Slam and Heavy Strike. The source event also drives the normal-attack countdown in `BossHUDController`. A successful parry or stagger cancels the normal attack warning; verify the transition back to the stagger animation in Unity.
+
+
+## Guardian defeat animation lifecycle (Stage 66)
+
+- Add a non-looping defeat clip and a transition driven by the `IsDefeated` Bool.
+- Give the defeat transition the highest priority over movement, attack, hit and stagger states.
+- `GuardianAnimatorBridge` sets `IsDefeated` directly when `EnemyHealth.Defeated` fires, rather than waiting for its next Update.
+- `EnemyHealth.Defeat Deactivation Delay` must be long enough for the authored clip and transition to finish. Its default 2.5 seconds is only a placeholder and must be tuned to the real clip.
+- The AI and CharacterController stop on defeat, but the Animator bridge remains active until the delayed GameObject deactivation.
+- On respawn, the Guardian is reactivated and the Animator must return to a valid idle/locomotion state after `IsDefeated` becomes false.
+
+The lifecycle is code-wired but still requires Animator Controller setup and Unity Play Mode verification.
