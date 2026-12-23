@@ -133,6 +133,18 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
             gameObject.SetActive(false);
     }
 
+    /// <summary>Restores health saved during an unfinished boss encounter.</summary>
+    public void RestoreHealthFromEncounterSave(float savedHealth)
+    {
+        if (IsDefeated)
+            return;
+
+        CurrentHealth = Mathf.Clamp(savedHealth, 1f, maxHealth);
+        StaggerMeter = 0f;
+        HealthChanged?.Invoke(CurrentHealth, maxHealth);
+        StaggerChanged?.Invoke();
+    }
+
     public void ResetForRespawn()
     {
         bool wasDefeated = IsDefeated;
