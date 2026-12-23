@@ -45,3 +45,10 @@
 - `QuestJournalController` وضعیت مأموریت اصلی و رویدادهای ثبت‌شده را در UI نمایش می‌دهد.
 - راهنمای ساخت پنل، Scroll View، Text و Button در `Assets/Game/Scripts/UI/QUEST_JOURNAL_SETUP.md` قرار دارد.
 - برای مشاهده تغییرات، کنترلر به `StoryProgressChanged` و `LevelFlowController.StateChanged` گوش می‌دهد.
+
+
+## اعلان‌های مأموریت (مرحله ۷۶)
+
+- `QuestNotificationController` به `StateChanged` گوش می‌دهد و برای تغییر واقعی هدف، اعلان صف‌بندی‌شده نمایش می‌دهد.
+- `StateRestored` هنگام بازیابی وضعیت از Save پیش از `StateChanged` منتشر می‌شود؛ اعلان‌ها وضعیت بارگذاری‌شده را بی‌صدا همگام می‌کنند تا هنگام Load پیام پیشرفت جعلی ظاهر نشود.
+- راهنمای ساخت پنل اعلان و اتصال CanvasGroup/Text در `Assets/Game/Scripts/UI/QUEST_NOTIFICATION_SETUP.md` قرار دارد.
