@@ -176,6 +176,7 @@ public sealed class LocalSaveService : MonoBehaviour
         playerEnergy.SetEnergyFromSave(playerEnergy.MaxEnergy * Mathf.Clamp01(energyFraction));
         CurrentCheckpointId = data.checkpointId;
         worldProgress = data.worldProgress != null ? data.worldProgress.CreateSnapshot() : new WorldProgressData();
+        bossEncounters = data.bossEncounters != null ? data.bossEncounters.CreateSnapshot() : new BossEncounterSaveData();
         HasValidSave = true;
         WorldStateLoaded?.Invoke();
         return true;
@@ -191,6 +192,7 @@ public sealed class LocalSaveService : MonoBehaviour
             CurrentCheckpointId = "ravine_start";
             BindInventory(new InventorySaveData());
             worldProgress = new WorldProgressData();
+            bossEncounters = new BossEncounterSaveData();
             WorldStateLoaded?.Invoke();
         }
         catch (Exception exception)
@@ -465,6 +467,13 @@ public sealed class LocalSaveService : MonoBehaviour
             if (!data.worldProgress.TryValidate(out worldProgressError))
             {
                 Debug.LogWarning("LocalSaveService: World progress data is invalid: " + worldProgressError, this);
+                return null;
+            }
+
+            string bossEncounterError;
+            if (!data.bossEncounters.TryValidate(out bossEncounterError))
+            {
+                Debug.LogWarning("LocalSaveService: Boss encounter data is invalid: " + bossEncounterError, this);
                 return null;
             }
 
