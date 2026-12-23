@@ -26,6 +26,11 @@ public sealed class LevelFlowController : MonoBehaviour
     [SerializeField] private string guardianDefeatedFlagId = "level_01_echoing_ravine.guardian_defeated";
     [SerializeField] private string levelCompletedFlagId = "level_01_echoing_ravine.level_completed";
 
+    private const string MainMissionId = "level_01_echoing_ravine.main";
+    private const string MechanismEventId = "level_01_echoing_ravine.event.mechanism_opened";
+    private const string GuardianEventId = "level_01_echoing_ravine.event.guardian_defeated";
+    private const string CompletionEventId = "level_01_echoing_ravine.event.level_completed";
+
     public StageState CurrentState { get; private set; } = StageState.Exploring;
     public event Action<StageState> StateChanged;
     public event Action LevelCompleted;
@@ -53,7 +58,10 @@ public sealed class LevelFlowController : MonoBehaviour
         }
 
         if (saveService != null)
+        {
             saveService.WorldStateLoaded += HandleWorldStateLoaded;
+            saveService.StoryStateLoaded += HandleWorldStateLoaded;
+        }
     }
 
     private void OnDisable()
@@ -68,7 +76,10 @@ public sealed class LevelFlowController : MonoBehaviour
         }
 
         if (saveService != null)
+        {
             saveService.WorldStateLoaded -= HandleWorldStateLoaded;
+            saveService.StoryStateLoaded -= HandleWorldStateLoaded;
+        }
     }
 
     /// <summary>Called by the encounter trigger after the mechanism is activated.</summary>
@@ -80,15 +91,19 @@ public sealed class LevelFlowController : MonoBehaviour
     /// <summary>Called by the exit trigger after the Guardian has been defeated.</summary>
     public bool NotifyExitReached()
     {
-        if (!TryTransition(StageState.GuardianDefeated, StageState.LevelCompleted))
+        if (CurrentState != StageState.GuardianDefeated)
             return false;
 
         if (saveService != null && !string.IsNullOrWhiteSpace(levelCompletedFlagId) &&
             !saveService.SetWorldFlag(levelCompletedFlagId, true))
         {
-            Debug.LogWarning("[LevelFlow] Level completion could not be saved.", this);
+            Debug.LogWarning("[LevelFlow] Level completion flag could not be saved.", this);
         }
 
+        if (!TryTransition(StageState.GuardianDefeated, StageState.LevelCompleted))
+            return false;
+
+        MarkStoryEvent(CompletionEventId);
         LevelCompleted?.Invoke();
         return true;
     }
@@ -119,16 +134,22 @@ public sealed class LevelFlowController : MonoBehaviour
             restoredState = StageState.Exploring;
         }
 
-        if (CurrentState == restoredState)
-            return;
+        if (CurrentState != restoredState)
+        {
+            CurrentState = restoredState;
+            StateChanged?.Invoke(CurrentState);
+        }
 
-        CurrentState = restoredState;
-        StateChanged?.Invoke(CurrentState);
+        // Older schema saves may have world flags but no mission record yet.
+        // Mirror the already-restored objective state without replaying story events.
+        if (saveService.HasValidSave)
+            PersistMissionProgress(restoredState);
     }
 
     private void HandleMechanismOpened()
     {
-        TryTransition(StageState.Exploring, StageState.MechanismActivated);
+        if (TryTransition(StageState.Exploring, StageState.MechanismActivated))
+            MarkStoryEvent(MechanismEventId);
     }
 
     private void HandleGuardianDefeated()
@@ -140,6 +161,7 @@ public sealed class LevelFlowController : MonoBehaviour
         }
 
         TryTransition(StageState.GuardianEncounter, StageState.GuardianDefeated);
+        MarkStoryEvent(GuardianEventId);
     }
 
     private void HandleGuardianRevived()
@@ -159,6 +181,46 @@ public sealed class LevelFlowController : MonoBehaviour
 
         CurrentState = next;
         StateChanged?.Invoke(CurrentState);
+        PersistMissionProgress(next);
         return true;
+    }
+
+    private void PersistMissionProgress(StageState state)
+    {
+        if (saveService == null)
+            return;
+
+        MissionProgressStatus status = state == StageState.LevelCompleted
+            ? MissionProgressStatus.Completed
+            : MissionProgressStatus.Active;
+
+        string objectiveId;
+        switch (state)
+        {
+            case StageState.Exploring:
+                objectiveId = "activate_resonance_gate";
+                break;
+            case StageState.MechanismActivated:
+                objectiveId = "reach_guardian_arena";
+                break;
+            case StageState.GuardianEncounter:
+                objectiveId = "defeat_ironstone_guardian";
+                break;
+            case StageState.GuardianDefeated:
+                objectiveId = "reach_ravine_exit";
+                break;
+            default:
+                objectiveId = string.Empty;
+                break;
+        }
+
+        if (!saveService.SetMissionProgress(MainMissionId, status, objectiveId))
+            Debug.LogWarning("[LevelFlow] Mission progress could not be saved.", this);
+    }
+
+    private void MarkStoryEvent(string eventId)
+    {
+        if (saveService != null && !saveService.MarkStoryEventHandled(eventId))
+            Debug.LogWarning("[LevelFlow] Story event marker could not be saved: " + eventId, this);
     }
 }
