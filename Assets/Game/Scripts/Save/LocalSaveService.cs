@@ -77,7 +77,8 @@ public sealed class LocalSaveService : MonoBehaviour
             playerEnergy = playerEnergy.CurrentEnergy,
             savedAtUtc = DateTime.UtcNow.ToString("o"),
             inventory = GetInventorySnapshot(),
-            worldProgress = GetWorldProgressSnapshot()
+            worldProgress = GetWorldProgressSnapshot(),
+            bossEncounters = GetBossEncounterSnapshot()
         };
 
         if (!WriteSave(data))
