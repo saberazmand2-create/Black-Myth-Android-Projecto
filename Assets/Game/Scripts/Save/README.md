@@ -1,16 +1,16 @@
 # Local save and checkpoint setup
 
 ## Add the save service
-1. Create a persistent scene object named `LocalSaveService`.
-2. Add the `LocalSaveService` component.
+1. Create a persistent scene object named LocalSaveService.
+2. Add the LocalSaveService component.
 3. Assign Aria's root Transform, AriaHealth and AriaEnergy in the Inspector.
 4. Keep one service instance in the gameplay scene.
 
 ## Add a checkpoint
-1. Create a checkpoint object with a Collider and enable `Is Trigger`.
-2. Add `CheckpointBeacon`.
-3. Give it a unique ID such as `ravine_start`, `echo_hall` or `guardian_arena`.
-4. Add a child Transform named `SpawnPoint` and place it at the safe respawn position.
+1. Create a checkpoint object with a Collider and enable Is Trigger.
+2. Add CheckpointBeacon.
+3. Give it a unique ID such as ravine_start, echo_hall or guardian_arena.
+4. Add a child Transform named SpawnPoint and place it at the safe respawn position.
 5. Assign that Transform to Spawn Point.
 6. Ensure Aria has the Player tag and a Collider/CharacterController.
 
@@ -24,17 +24,16 @@
 ## Current prototype limits
 - One local save slot. Schema version 3 stores inventory and world progress; version 1 and 2 saves are migrated in memory and written as version 3 on the next successful save.
 - Checkpoint position and rotation are saved as world-space values; scene geometry must remain compatible. Loaded rotations are checked for finite, non-zero components and normalized before being applied.
-- World progress is stored as stable boolean flags. The Echoing Ravine ResonanceGate uses `level_01_echoing_ravine.mechanism_open`; other pickups, enemy defeat state, story flags and scene transitions still need their own integrations. Inventory entries are stored by stable item ID and quantity.
+- World progress is stored as stable boolean flags. The Echoing Ravine ResonanceGate uses level_01_echoing_ravine.mechanism_open. Stage 71 also adds persistent collection for energy pickups and optional open/closed state for doors. Enemy defeat state, story flags and scene transitions still need their own integrations.
 - Assign the project's ItemCatalog asset to the Inventory section of LocalSaveService. Without a valid catalog, inventory add/remove operations are rejected; loaded entries are retained.
 - Access runtime inventory through LocalSaveService.Inventory. Successful inventory changes trigger an immediate save while preserving the current saved checkpoint and player resource snapshot.
 - Unknown item IDs are retained in the save data and are not silently deleted during load or subsequent inventory snapshots.
 - Do not put multiple LocalSaveService instances in the same scene.
 - Unity compilation and Android device testing are still required.
 
-
 ## Player defeat and respawn
 
-1. Add `AriaDeathRespawnController` to Aria's root.
+1. Add AriaDeathRespawnController to Aria's root.
 2. Assign AriaHealth, AriaPlayerMotor, AriaPlayerInput and LocalSaveService.
 3. Optionally assign a safe Fallback Spawn Point for a new game without a save.
 4. Set Respawn Delay, Health On Respawn and Energy On Respawn.
@@ -50,23 +49,31 @@ The prototype does not yet show a defeat screen, play a death animation, reset
 all enemy types, or persist enemy defeat/arena progression. Those need scene and
 gameplay integration and device testing.
 
-
 ## Backup integrity correction (Stage 69)
 
-- Before copying the current main save over the backup, `LocalSaveService` now validates the main file with the same schema, checkpoint, numeric, rotation and inventory-structure checks used during loading.
-- If the main file is invalid but the existing backup is valid, the backup is preserved instead of being overwritten by corrupt data. This also covers direct checkpoint saves, which may call `WriteSave` without first attempting a load.
+- Before copying the current main save over the backup, LocalSaveService now validates the main file with the same schema, checkpoint, numeric, rotation and inventory-structure checks used during loading.
+- If the main file is invalid but the existing backup is valid, the backup is preserved instead of being overwritten by corrupt data. This also covers direct checkpoint saves, which may call WriteSave without first attempting a load.
 - Every new save is first written to the temporary file and parsed/validated with the normal schema, checkpoint, numeric, rotation and inventory checks. If temporary validation fails, the current main save and backup are left untouched.
 - If the main file is valid, it remains the source for the next backup as before.
 - This protects the last known-good backup during this failure case. It does not make the file replacement fully atomic on every platform; Unity Editor and Android testing are still required.
 
 ## Persistent world progress (Stage 70)
 
-- `GameSaveData` schema 3 adds `WorldProgressData` without removing checkpoint, resource or inventory fields.
+- GameSaveData schema 3 adds WorldProgressData without removing checkpoint, resource or inventory fields.
 - Version 1 and version 2 saves are accepted and migrated in memory. Older saves start with an empty world-progress list; the next successful save writes schema 3.
-- `LocalSaveService.GetWorldFlag(id)` reads a saved boolean flag.
-- `LocalSaveService.SetWorldFlag(id, value)` saves a flag while preserving the saved checkpoint, resources and inventory.
+- LocalSaveService.GetWorldFlag(id) reads a saved boolean flag.
+- LocalSaveService.SetWorldFlag(id, value) saves a flag while preserving the saved checkpoint, resources and inventory.
 - Flag IDs use the same stable lowercase ID rules as inventory IDs. Duplicate and malformed flag entries make a save invalid so a valid backup can be used.
-- `WorldStateLoaded` is raised after load, after a no-save reset, after save deletion and after checkpoint restore so world objects can reapply their saved state.
-- `ResonanceGate` reads and writes `level_01_echoing_ravine.mechanism_open`. Assign `LocalSaveService` and keep the default stable flag ID unless the project intentionally changes it.
-- This stage does not yet persist every pickup, enemy defeat, quest, opened door or cinematic/story branch. Integrate each world object with a unique flag in a later stage.
+- WorldStateLoaded is raised after load, after a no-save reset, after save deletion and after checkpoint restore so world objects can reapply their saved state.
+- ResonanceGate reads and writes level_01_echoing_ravine.mechanism_open. Assign LocalSaveService and keep the default stable flag ID unless the project intentionally changes it.
 - Unity compile, Play Mode, legacy-save migration and Android persistence tests remain outstanding.
+
+## Persistent pickups and doors (Stage 71)
+
+- CrystalEnergyPickup uses a unique world flag and hides itself when that flag is active. Its energy reward and collection flag are saved in one save-file write through SetWorldFlagAndEnergy.
+- The pickup restores its previous in-memory energy if the save write fails, so a failed transaction does not consume the crystal.
+- SetWorldFlagAndEnergy updates only the saved energy value alongside the world flag. It preserves the saved checkpoint position, health snapshot and inventory.
+- WorldDoorInteractable supports optional persistence. Give each persistent door a unique ID; an empty ID leaves the door session-only. The door changes state only after its flag is saved successfully.
+- Assign one LocalSaveService in the scene. The objects can auto-find it, but explicit Inspector references are recommended.
+- Stable IDs must not be reused by different objects or casually renamed after release.
+- This stage adds code and setup documentation only. Unity compile, Play Mode, reload, save-failure and Android device tests have not been performed.
