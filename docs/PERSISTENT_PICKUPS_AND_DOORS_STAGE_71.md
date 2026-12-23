@@ -1,6 +1,6 @@
 # Stage 71 — Persistent pickups and doors
 
-Status: implementation committed; source re-fetch verification pending; Unity runtime tests not performed.
+Status: implementation committed and all changed files re-fetched from GitHub; Unity runtime tests not performed.
 
 ## Goal
 
@@ -58,7 +58,7 @@ Both documents explain Inspector references, unique stable IDs, failure behaviou
 ## Verification and limitations
 
 - GitHub writes were accepted for the implementation and documentation files.
-- Source files must be fetched again after the writes to verify the committed contents.
+- All six changed implementation/documentation files were fetched again from GitHub after the writes and their committed contents were confirmed.
 - No Unity Editor compile, Play Mode test, save/reload test, injected save-failure test or Android device test has been performed.
 - The save file still uses schema version 3; no migration is required for these additional flags.
 - World flags are booleans. This stage does not yet persist enemy defeat, boss arena state, quest/story branches, ordinary pickups other than CrystalEnergyPickup, or scene transitions.
