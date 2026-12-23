@@ -87,6 +87,10 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
                 IronstoneGuardianAI enemy = enemiesToReset[i];
                 if (enemy == null) continue;
 
+                EnemyWorldPersistence persistence = enemy.GetComponent<EnemyWorldPersistence>();
+                if (persistence != null && persistence.IsPersistentlyDefeated)
+                    continue;
+
                 EnemyHealth enemyHealth = enemy.GetComponent<EnemyHealth>();
                 if (enemyHealth != null)
                     enemyHealth.ResetForRespawn();
