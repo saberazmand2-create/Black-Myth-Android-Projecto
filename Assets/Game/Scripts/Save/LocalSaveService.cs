@@ -8,8 +8,9 @@ using UnityEngine;
 /// </summary>
 public sealed class LocalSaveService : MonoBehaviour
 {
-    private const int CurrentSchemaVersion = 2;
+    private const int CurrentSchemaVersion = 3;
     private const int LegacySchemaVersion = 1;
+    private const int InventorySchemaVersion = 2;
 
     [Header("Player references")]
     [SerializeField] private Transform playerRoot;
@@ -25,11 +26,13 @@ public sealed class LocalSaveService : MonoBehaviour
     private string SavePath => Path.Combine(Application.persistentDataPath, "aria_save.json");
     private string BackupPath => SavePath + ".bak";
     private InventoryService inventoryService;
+    private WorldProgressData worldProgress = new WorldProgressData();
     private bool lastReadUsedBackup;
 
     public bool HasValidSave { get; private set; }
     public string CurrentCheckpointId { get; private set; } = "ravine_start";
     public InventoryService Inventory => inventoryService;
+    public event Action WorldStateLoaded;
 
     private void Awake()
     {
@@ -73,7 +76,8 @@ public sealed class LocalSaveService : MonoBehaviour
             playerHealth = playerHealth.CurrentHealth,
             playerEnergy = playerEnergy.CurrentEnergy,
             savedAtUtc = DateTime.UtcNow.ToString("o"),
-            inventory = GetInventorySnapshot()
+            inventory = GetInventorySnapshot(),
+            worldProgress = GetWorldProgressSnapshot()
         };
 
         if (!WriteSave(data))
@@ -110,6 +114,7 @@ public sealed class LocalSaveService : MonoBehaviour
 
         data.schemaVersion = CurrentSchemaVersion;
         data.inventory = GetInventorySnapshot();
+        data.worldProgress = GetWorldProgressSnapshot();
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
 
         if (!WriteSave(data))
@@ -126,6 +131,8 @@ public sealed class LocalSaveService : MonoBehaviour
         {
             HasValidSave = false;
             BindInventory(new InventorySaveData());
+            worldProgress = new WorldProgressData();
+            WorldStateLoaded?.Invoke();
             return false;
         }
 
@@ -140,7 +147,9 @@ public sealed class LocalSaveService : MonoBehaviour
         playerEnergy.SetEnergyFromSave(data.playerEnergy);
         CurrentCheckpointId = data.checkpointId;
         BindInventory(data.inventory);
+        worldProgress = data.worldProgress != null ? data.worldProgress.CreateSnapshot() : new WorldProgressData();
         HasValidSave = true;
+        WorldStateLoaded?.Invoke();
         return true;
     }
 
@@ -166,6 +175,7 @@ public sealed class LocalSaveService : MonoBehaviour
         playerHealth.SetHealthFromSave(playerHealth.MaxHealth * Mathf.Clamp01(healthFraction));
         playerEnergy.SetEnergyFromSave(playerEnergy.MaxEnergy * Mathf.Clamp01(energyFraction));
         CurrentCheckpointId = data.checkpointId;
+        worldProgress = data.worldProgress != null ? data.worldProgress.CreateSnapshot() : new WorldProgressData();
         HasValidSave = true;
         return true;
     }
@@ -179,11 +189,99 @@ public sealed class LocalSaveService : MonoBehaviour
             HasValidSave = false;
             CurrentCheckpointId = "ravine_start";
             BindInventory(new InventorySaveData());
+            worldProgress = new WorldProgressData();
+            WorldStateLoaded?.Invoke();
         }
         catch (Exception exception)
         {
             Debug.LogError("LocalSaveService: Could not delete save: " + exception.Message, this);
         }
+    }
+
+    /// <summary>Returns the saved state of a stable world object or objective flag.</summary>
+    public bool GetWorldFlag(string flagId)
+    {
+        if (!InventoryIdRules.IsValid(flagId) || worldProgress == null || worldProgress.flags == null)
+            return false;
+
+        for (int i = 0; i < worldProgress.flags.Count; i++)
+        {
+            WorldProgressEntry entry = worldProgress.flags[i];
+            if (entry != null && string.Equals(entry.id, flagId, StringComparison.Ordinal))
+                return entry.isActive;
+        }
+
+        return false;
+    }
+
+    /// <summary>Persists one world flag without replacing checkpoint, resources or inventory.</summary>
+    public bool SetWorldFlag(string flagId, bool isActive)
+    {
+        if (!InventoryIdRules.IsValid(flagId))
+        {
+            Debug.LogWarning("LocalSaveService: Invalid world flag ID: " + flagId, this);
+            return false;
+        }
+
+        if (worldProgress == null)
+            worldProgress = new WorldProgressData();
+        if (worldProgress.flags == null)
+            worldProgress.flags = new System.Collections.Generic.List<WorldProgressEntry>();
+
+        WorldProgressData updated = worldProgress.CreateSnapshot();
+        for (int i = 0; i < updated.flags.Count; i++)
+        {
+            if (string.Equals(updated.flags[i].id, flagId, StringComparison.Ordinal))
+            {
+                if (updated.flags[i].isActive == isActive)
+                    return true;
+                updated.flags[i].isActive = isActive;
+                return SaveWorldProgress(updated);
+            }
+        }
+
+        updated.flags.Add(new WorldProgressEntry(flagId, isActive));
+        return SaveWorldProgress(updated);
+    }
+
+    private bool SaveWorldProgress(WorldProgressData updated)
+    {
+        if (playerRoot == null || playerHealth == null || playerEnergy == null)
+        {
+            Debug.LogWarning("LocalSaveService: Cannot save world progress without player references.", this);
+            return false;
+        }
+
+        GameSaveData data = ReadSaveWithBackup();
+        if (data == null)
+        {
+            data = new GameSaveData
+            {
+                levelId = initialLevelId,
+                checkpointId = CurrentCheckpointId,
+                checkpointPosition = playerRoot.position,
+                checkpointRotation = playerRoot.rotation,
+                playerHealth = playerHealth.CurrentHealth,
+                playerEnergy = playerEnergy.CurrentEnergy
+            };
+        }
+
+        data.schemaVersion = CurrentSchemaVersion;
+        data.inventory = GetInventorySnapshot();
+        data.worldProgress = updated.CreateSnapshot();
+        data.savedAtUtc = DateTime.UtcNow.ToString("o");
+
+        if (!WriteSave(data))
+            return false;
+
+        worldProgress = updated.CreateSnapshot();
+        HasValidSave = true;
+        return true;
+    }
+
+    private WorldProgressData GetWorldProgressSnapshot()
+    {
+        return worldProgress != null ? worldProgress.CreateSnapshot() : new WorldProgressData();
     }
 
     private void BindInventory(InventorySaveData data)
@@ -288,7 +386,7 @@ public sealed class LocalSaveService : MonoBehaviour
         {
             GameSaveData data = JsonUtility.FromJson<GameSaveData>(File.ReadAllText(path));
             if (data == null ||
-                (data.schemaVersion != LegacySchemaVersion && data.schemaVersion != CurrentSchemaVersion) ||
+                (data.schemaVersion != LegacySchemaVersion && data.schemaVersion != InventorySchemaVersion && data.schemaVersion != CurrentSchemaVersion) ||
                 string.IsNullOrWhiteSpace(data.checkpointId) ||
                 !IsFinite(data.playerHealth) || !IsFinite(data.playerEnergy) ||
                 !IsFinite(data.checkpointPosition.x) ||
@@ -309,10 +407,21 @@ public sealed class LocalSaveService : MonoBehaviour
                 data.inventory = new InventorySaveData();
             }
 
+            // Schemas 1 and 2 predate persistent world flags.
+            if (data.schemaVersion < CurrentSchemaVersion || data.worldProgress == null)
+                data.worldProgress = new WorldProgressData();
+
             string inventoryError;
             if (!data.inventory.TryValidateStructure(out inventoryError))
             {
                 Debug.LogWarning("LocalSaveService: Inventory data is invalid: " + inventoryError, this);
+                return null;
+            }
+
+            string worldProgressError;
+            if (!data.worldProgress.TryValidate(out worldProgressError))
+            {
+                Debug.LogWarning("LocalSaveService: World progress data is invalid: " + worldProgressError, this);
                 return null;
             }
 
