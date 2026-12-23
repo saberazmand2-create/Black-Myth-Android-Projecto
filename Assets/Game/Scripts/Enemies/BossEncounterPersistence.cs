@@ -73,6 +73,17 @@ public sealed class BossEncounterPersistence : MonoBehaviour
         HandleWorldStateLoaded();
     }
 
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused)
+            SaveSnapshot();
+    }
+
+    private void OnApplicationQuit()
+    {
+        SaveSnapshot();
+    }
+
     private void OnDisable()
     {
         if (enemyHealth != null)
