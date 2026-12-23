@@ -71,3 +71,12 @@ No Unity compilation or device test has been performed.
 - The Guardian implements IParryReactive. Its normal or special attack passes its own Transform to AriaHealth, allowing a successful parry to cancel damage and interrupt the Guardian for the configured parry stagger duration.
 - Other enemies can support parry reactions by implementing IParryReactive and passing their Transform to AriaHealth.ReceiveDamage(amount, attacker).
 - If the attacker does not implement IParryReactive, the incoming hit is not cancelled; normal guard reduction applies.
+
+
+## Interaction prompt UI (Stage 78)
+
+- Add `InteractionPromptHUD` to an always-active UI controller object.
+- Assign the `AriaInteractionController`, `AriaPlayerInput`, prompt root, prompt Text and interact-button root.
+- Connect the mobile Button's OnClick event to `InteractionPromptHUD.OnInteractButtonPressed`.
+- The prompt and interact button are visible only while a valid nearby interactable is selected.
+- Use English prompt strings to match the game's primary language. Full setup instructions are in `Assets/Game/Scripts/UI/INTERACTION_PROMPT_SETUP.md`.
