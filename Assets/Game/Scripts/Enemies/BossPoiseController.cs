@@ -84,6 +84,18 @@ public sealed class BossPoiseController : MonoBehaviour
         }
     }
 
+    /// <summary>Restores a saved poise snapshot without carrying stale timers across sessions.</summary>
+    public void RestoreState(float savedPoise, bool wasBroken)
+    {
+        CurrentPoise = Mathf.Clamp(savedPoise, 0f, maxPoise);
+        IsBroken = wasBroken;
+        breakTimer = wasBroken ? breakDuration : 0f;
+        recoveryLockoutTimer = wasBroken ? breakRecoveryLockout : 0f;
+        PublishPoiseChanged();
+        if (wasBroken)
+            PoiseBroken?.Invoke();
+    }
+
     public void ResetPoise()
     {
         IsBroken = false;
