@@ -3,15 +3,16 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// Offline, single-slot save service with backup recovery and inventory persistence.
-/// Version 1 and 2 saves are migrated in memory to version 3 without losing prior player data.
+/// Offline, single-slot save service with validated migrations and persistent gameplay progress.
+/// Legacy schemas are migrated in memory without discarding existing player data.
 /// </summary>
 public sealed class LocalSaveService : MonoBehaviour
 {
-    private const int CurrentSchemaVersion = 4;
+    private const int CurrentSchemaVersion = 5;
     private const int LegacySchemaVersion = 1;
     private const int InventorySchemaVersion = 2;
     private const int WorldProgressSchemaVersion = 3;
+    private const int BossEncounterSchemaVersion = 4;
 
     [Header("Player references")]
     [SerializeField] private Transform playerRoot;
@@ -29,12 +30,14 @@ public sealed class LocalSaveService : MonoBehaviour
     private InventoryService inventoryService;
     private WorldProgressData worldProgress = new WorldProgressData();
     private BossEncounterSaveData bossEncounters = new BossEncounterSaveData();
+    private StoryProgressData storyProgress = new StoryProgressData();
     private bool lastReadUsedBackup;
 
     public bool HasValidSave { get; private set; }
     public string CurrentCheckpointId { get; private set; } = "ravine_start";
     public InventoryService Inventory => inventoryService;
     public event Action WorldStateLoaded;
+    public event Action StoryStateLoaded;
 
     private void Awake()
     {
@@ -80,7 +83,8 @@ public sealed class LocalSaveService : MonoBehaviour
             savedAtUtc = DateTime.UtcNow.ToString("o"),
             inventory = GetInventorySnapshot(),
             worldProgress = GetWorldProgressSnapshot(),
-            bossEncounters = GetBossEncounterSnapshot()
+            bossEncounters = GetBossEncounterSnapshot(),
+            storyProgress = GetStoryProgressSnapshot()
         };
 
         if (!WriteSave(data))
@@ -119,6 +123,7 @@ public sealed class LocalSaveService : MonoBehaviour
         data.inventory = GetInventorySnapshot();
         data.worldProgress = GetWorldProgressSnapshot();
         data.bossEncounters = GetBossEncounterSnapshot();
+        data.storyProgress = GetStoryProgressSnapshot();
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
 
         if (!WriteSave(data))
@@ -137,7 +142,9 @@ public sealed class LocalSaveService : MonoBehaviour
             BindInventory(new InventorySaveData());
             worldProgress = new WorldProgressData();
             bossEncounters = new BossEncounterSaveData();
+            storyProgress = new StoryProgressData();
             WorldStateLoaded?.Invoke();
+            StoryStateLoaded?.Invoke();
             return false;
         }
 
@@ -154,8 +161,10 @@ public sealed class LocalSaveService : MonoBehaviour
         BindInventory(data.inventory);
         worldProgress = data.worldProgress != null ? data.worldProgress.CreateSnapshot() : new WorldProgressData();
         bossEncounters = data.bossEncounters != null ? data.bossEncounters.CreateSnapshot() : new BossEncounterSaveData();
+        storyProgress = data.storyProgress != null ? data.storyProgress.CreateSnapshot() : new StoryProgressData();
         HasValidSave = true;
         WorldStateLoaded?.Invoke();
+        StoryStateLoaded?.Invoke();
         return true;
     }
 
@@ -183,8 +192,10 @@ public sealed class LocalSaveService : MonoBehaviour
         CurrentCheckpointId = data.checkpointId;
         worldProgress = data.worldProgress != null ? data.worldProgress.CreateSnapshot() : new WorldProgressData();
         bossEncounters = data.bossEncounters != null ? data.bossEncounters.CreateSnapshot() : new BossEncounterSaveData();
+        storyProgress = data.storyProgress != null ? data.storyProgress.CreateSnapshot() : new StoryProgressData();
         HasValidSave = true;
         WorldStateLoaded?.Invoke();
+        StoryStateLoaded?.Invoke();
         return true;
     }
 
@@ -199,7 +210,9 @@ public sealed class LocalSaveService : MonoBehaviour
             BindInventory(new InventorySaveData());
             worldProgress = new WorldProgressData();
             bossEncounters = new BossEncounterSaveData();
+            storyProgress = new StoryProgressData();
             WorldStateLoaded?.Invoke();
+            StoryStateLoaded?.Invoke();
         }
         catch (Exception exception)
         {
@@ -316,6 +329,7 @@ public sealed class LocalSaveService : MonoBehaviour
         data.inventory = GetInventorySnapshot();
         data.worldProgress = updated.CreateSnapshot();
         data.bossEncounters = GetBossEncounterSnapshot();
+        data.storyProgress = GetStoryProgressSnapshot();
         if (energyOverride.HasValue)
             data.playerEnergy = energyOverride.Value;
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
@@ -399,6 +413,7 @@ public sealed class LocalSaveService : MonoBehaviour
         data.inventory = GetInventorySnapshot();
         data.worldProgress = GetWorldProgressSnapshot();
         data.bossEncounters = updated.CreateSnapshot();
+        data.storyProgress = GetStoryProgressSnapshot();
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
 
         if (!WriteSave(data))
@@ -414,9 +429,133 @@ public sealed class LocalSaveService : MonoBehaviour
         return bossEncounters != null ? bossEncounters.CreateSnapshot() : new BossEncounterSaveData();
     }
 
+    /// <summary>Reads a defensive copy of one mission's saved progress.</summary>
+    public bool TryGetMissionProgress(string missionId, out MissionProgressEntry entry)
+    {
+        entry = null;
+        if (!InventoryIdRules.IsValid(missionId) || storyProgress == null || storyProgress.missions == null)
+            return false;
+
+        for (int i = 0; i < storyProgress.missions.Count; i++)
+        {
+            MissionProgressEntry candidate = storyProgress.missions[i];
+            if (candidate != null && string.Equals(candidate.missionId, missionId, StringComparison.Ordinal))
+            {
+                entry = new MissionProgressEntry(candidate.missionId, candidate.status, candidate.objectiveId);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Persists a mission lifecycle state and its current objective.</summary>
+    public bool SetMissionProgress(string missionId, MissionProgressStatus status, string objectiveId)
+    {
+        int statusValue = (int)status;
+        if (!InventoryIdRules.IsValid(missionId) || statusValue < 0 || statusValue > 3 ||
+            (!string.IsNullOrEmpty(objectiveId) && !InventoryIdRules.IsValid(objectiveId)))
+        {
+            Debug.LogWarning("LocalSaveService: Mission progress contains an invalid ID or status.", this);
+            return false;
+        }
+
+        StoryProgressData updated = GetStoryProgressSnapshot();
+        if (updated.missions == null)
+            updated.missions = new System.Collections.Generic.List<MissionProgressEntry>();
+
+        for (int i = 0; i < updated.missions.Count; i++)
+        {
+            MissionProgressEntry entry = updated.missions[i];
+            if (entry != null && string.Equals(entry.missionId, missionId, StringComparison.Ordinal))
+            {
+                if (entry.status == statusValue &&
+                    string.Equals(entry.objectiveId ?? string.Empty, objectiveId ?? string.Empty, StringComparison.Ordinal))
+                    return true;
+
+                updated.missions[i] = new MissionProgressEntry(missionId, statusValue, objectiveId);
+                return SaveStoryProgress(updated);
+            }
+        }
+
+        updated.missions.Add(new MissionProgressEntry(missionId, statusValue, objectiveId));
+        return SaveStoryProgress(updated);
+    }
+
+    /// <summary>Checks whether a one-time story event has already been handled.</summary>
+    public bool HasHandledStoryEvent(string eventId)
+    {
+        if (!InventoryIdRules.IsValid(eventId) || storyProgress == null ||
+            storyProgress.handledStoryEventIds == null)
+            return false;
+
+        return storyProgress.handledStoryEventIds.Contains(eventId);
+    }
+
+    /// <summary>Marks a one-time story event after its gameplay action succeeds.</summary>
+    public bool MarkStoryEventHandled(string eventId)
+    {
+        if (!InventoryIdRules.IsValid(eventId))
+        {
+            Debug.LogWarning("LocalSaveService: Invalid story event ID: " + eventId, this);
+            return false;
+        }
+
+        if (HasHandledStoryEvent(eventId))
+            return true;
+
+        StoryProgressData updated = GetStoryProgressSnapshot();
+        if (updated.handledStoryEventIds == null)
+            updated.handledStoryEventIds = new System.Collections.Generic.List<string>();
+        updated.handledStoryEventIds.Add(eventId);
+        return SaveStoryProgress(updated);
+    }
+
+    private bool SaveStoryProgress(StoryProgressData updated)
+    {
+        if (playerRoot == null || playerHealth == null || playerEnergy == null)
+        {
+            Debug.LogWarning("LocalSaveService: Cannot save story progress without player references.", this);
+            return false;
+        }
+
+        GameSaveData data = ReadSaveWithBackup();
+        if (data == null)
+        {
+            data = new GameSaveData
+            {
+                levelId = initialLevelId,
+                checkpointId = CurrentCheckpointId,
+                checkpointPosition = playerRoot.position,
+                checkpointRotation = playerRoot.rotation,
+                playerHealth = playerHealth.CurrentHealth,
+                playerEnergy = playerEnergy.CurrentEnergy
+            };
+        }
+
+        data.schemaVersion = CurrentSchemaVersion;
+        data.inventory = GetInventorySnapshot();
+        data.worldProgress = GetWorldProgressSnapshot();
+        data.bossEncounters = GetBossEncounterSnapshot();
+        data.storyProgress = updated.CreateSnapshot();
+        data.savedAtUtc = DateTime.UtcNow.ToString("o");
+
+        if (!WriteSave(data))
+            return false;
+
+        storyProgress = updated.CreateSnapshot();
+        HasValidSave = true;
+        return true;
+    }
+
+
     private WorldProgressData GetWorldProgressSnapshot()
     {
         return worldProgress != null ? worldProgress.CreateSnapshot() : new WorldProgressData();
+    }
+
+    private StoryProgressData GetStoryProgressSnapshot()
+    {
+        return storyProgress != null ? storyProgress.CreateSnapshot() : new StoryProgressData();
     }
 
     private void BindInventory(InventorySaveData data)
@@ -542,8 +681,12 @@ public sealed class LocalSaveService : MonoBehaviour
                 data.worldProgress = new WorldProgressData();
 
             // Schemas 1-3 predate resumable boss encounter snapshots.
-            if (loadedSchemaVersion < CurrentSchemaVersion || data.bossEncounters == null)
+            if (loadedSchemaVersion < BossEncounterSchemaVersion || data.bossEncounters == null)
                 data.bossEncounters = new BossEncounterSaveData();
+
+            // Schemas 1-4 predate mission and one-time story-event progress.
+            if (loadedSchemaVersion < CurrentSchemaVersion || data.storyProgress == null)
+                data.storyProgress = new StoryProgressData();
 
             // Normalize accepted legacy saves in memory; disk is updated on the next save.
             data.schemaVersion = CurrentSchemaVersion;
@@ -566,6 +709,13 @@ public sealed class LocalSaveService : MonoBehaviour
             if (!data.bossEncounters.TryValidate(out bossEncounterError))
             {
                 Debug.LogWarning("LocalSaveService: Boss encounter data is invalid: " + bossEncounterError, this);
+                return null;
+            }
+
+            string storyProgressError;
+            if (!data.storyProgress.TryValidate(out storyProgressError))
+            {
+                Debug.LogWarning("LocalSaveService: Story progress data is invalid: " + storyProgressError, this);
                 return null;
             }
 
