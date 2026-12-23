@@ -8,9 +8,10 @@ using UnityEngine;
 /// </summary>
 public sealed class LocalSaveService : MonoBehaviour
 {
-    private const int CurrentSchemaVersion = 3;
+    private const int CurrentSchemaVersion = 4;
     private const int LegacySchemaVersion = 1;
     private const int InventorySchemaVersion = 2;
+    private const int WorldProgressSchemaVersion = 3;
 
     [Header("Player references")]
     [SerializeField] private Transform playerRoot;
@@ -27,6 +28,7 @@ public sealed class LocalSaveService : MonoBehaviour
     private string BackupPath => SavePath + ".bak";
     private InventoryService inventoryService;
     private WorldProgressData worldProgress = new WorldProgressData();
+    private BossEncounterSaveData bossEncounters = new BossEncounterSaveData();
     private bool lastReadUsedBackup;
 
     public bool HasValidSave { get; private set; }
@@ -134,6 +136,7 @@ public sealed class LocalSaveService : MonoBehaviour
             HasValidSave = false;
             BindInventory(new InventorySaveData());
             worldProgress = new WorldProgressData();
+            bossEncounters = new BossEncounterSaveData();
             WorldStateLoaded?.Invoke();
             return false;
         }
@@ -150,6 +153,7 @@ public sealed class LocalSaveService : MonoBehaviour
         CurrentCheckpointId = data.checkpointId;
         BindInventory(data.inventory);
         worldProgress = data.worldProgress != null ? data.worldProgress.CreateSnapshot() : new WorldProgressData();
+        bossEncounters = data.bossEncounters != null ? data.bossEncounters.CreateSnapshot() : new BossEncounterSaveData();
         HasValidSave = true;
         WorldStateLoaded?.Invoke();
         return true;
@@ -526,27 +530,22 @@ public sealed class LocalSaveService : MonoBehaviour
                 !IsValidRotation(data.checkpointRotation))
                 return null;
 
-            // Version 1 did not contain inventory. Migration starts with an empty inventory
-            // and retains all checkpoint/resource fields from the old save.
-            if (data.schemaVersion == LegacySchemaVersion)
-            {
-                data.inventory = new InventorySaveData();
-                data.schemaVersion = CurrentSchemaVersion;
-            }
-            else if (data.inventory == null)
-            {
-                data.inventory = new InventorySaveData();
-            }
+            // Preserve the on-disk version before normalizing it so each migration is applied correctly.
+            int loadedSchemaVersion = data.schemaVersion;
 
-            // Schemas 1 and 2 predate persistent world flags.
-            if (data.schemaVersion < WorldProgressSchemaVersion || data.worldProgress == null)
+            // Version 1 did not contain inventory; retain all player/checkpoint fields.
+            if (loadedSchemaVersion == LegacySchemaVersion || data.inventory == null)
+                data.inventory = new InventorySaveData();
+
+            // Schemas 1 and 2 predate persistent world flags. Schema 3 already has them.
+            if (loadedSchemaVersion < WorldProgressSchemaVersion || data.worldProgress == null)
                 data.worldProgress = new WorldProgressData();
 
             // Schemas 1-3 predate resumable boss encounter snapshots.
-            if (data.bossEncounters == null)
+            if (loadedSchemaVersion < CurrentSchemaVersion || data.bossEncounters == null)
                 data.bossEncounters = new BossEncounterSaveData();
 
-            // Normalize every accepted legacy save to the current schema in memory.
+            // Normalize accepted legacy saves in memory; disk is updated on the next save.
             data.schemaVersion = CurrentSchemaVersion;
 
             string inventoryError;
