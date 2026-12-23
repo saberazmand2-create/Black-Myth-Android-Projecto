@@ -40,7 +40,7 @@ checks that it is generally in front of Aria. This is a prototype proximity
 system; it does not yet include line-of-sight obstruction checks.
 
 ## Prototype limits
-Pulse uses a reusable NonAlloc overlap buffer and activates each distinct ResonanceInteractable at most once per cast, even if it has multiple colliders. If the 24-entry buffer fills, the controller logs one warning; increase its capacity if nearby objects are being missed. The interaction controller refreshes its target every 0.1 seconds by default and refreshes immediately when the interact button is pressed. Tune the interval in the Inspector. Line-of-sight checks, feedback, VFX, audio, and animation remain future work.
+Pulse uses a reusable NonAlloc overlap buffer and activates each distinct ResonanceInteractable at most once per cast, even if it has multiple colliders. If the 24-entry buffer fills, the controller logs one warning; increase its capacity if nearby objects are being missed. The interaction controller refreshes its target every 0.1 seconds by default and refreshes immediately when the interact button is pressed. It reuses a component list while checking collider parents instead of allocating a new component array for each collider. The 24-collider overlap buffer also reports once if it fills, because nearby interactables may then be missed. Tune the interval and buffer capacity in the Inspector. Line-of-sight checks, feedback, VFX, audio, and animation remain future work.
 No Unity compilation or device test has been performed.
 
 ## Timed parry
