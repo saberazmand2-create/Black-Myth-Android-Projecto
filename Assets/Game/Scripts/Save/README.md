@@ -22,9 +22,9 @@
 - Save data stays on the device in Unity's persistent data directory.
 
 ## Current prototype limits
-- One local save slot. Schema version 3 stores inventory and world progress; version 1 and 2 saves are migrated in memory and written as version 3 on the next successful save.
+- One local save slot. Schema version 4 stores inventory, world progress and resumable boss encounter snapshots; versions 1-3 are migrated in memory and written as version 4 on the next successful save.
 - Checkpoint position and rotation are saved as world-space values; scene geometry must remain compatible. Loaded rotations are checked for finite, non-zero components and normalized before being applied.
-- World progress is stored as stable boolean flags. The Echoing Ravine ResonanceGate uses level_01_echoing_ravine.mechanism_open. Stage 71 also adds persistent collection for energy pickups and optional open/closed state for doors. Enemy defeat state, story flags and scene transitions still need their own integrations.
+- World progress is stored as stable boolean flags. The Echoing Ravine ResonanceGate uses level_01_echoing_ravine.mechanism_open. Stage 71 also adds persistent collection for energy pickups and optional open/closed state for doors. Enemy defeat state, story flags and scene transitions use separate integrations; resumable boss snapshots are stored separately from boolean world flags.
 - Assign the project's ItemCatalog asset to the Inventory section of LocalSaveService. Without a valid catalog, inventory add/remove operations are rejected; loaded entries are retained.
 - Access runtime inventory through LocalSaveService.Inventory. Successful inventory changes trigger an immediate save while preserving the current saved checkpoint and player resource snapshot.
 - Unknown item IDs are retained in the save data and are not silently deleted during load or subsequent inventory snapshots.
@@ -67,6 +67,18 @@ gameplay integration and device testing.
 - WorldStateLoaded is raised after load, after a no-save reset, after save deletion and after checkpoint restore so world objects can reapply their saved state.
 - ResonanceGate reads and writes level_01_echoing_ravine.mechanism_open. Assign LocalSaveService and keep the default stable flag ID unless the project intentionally changes it.
 - Unity compile, Play Mode, legacy-save migration and Android persistence tests remain outstanding.
+
+## Resumable boss encounters (Stage 73)
+
+- GameSaveData schema 4 adds a list of boss encounter snapshots while preserving checkpoint, resources, inventory and schema-3 world flags.
+- Versions 1-3 are accepted. Legacy saves receive an empty boss encounter list; schema-3 world flags are preserved during migration.
+- Each snapshot uses a unique stable encounter ID and stores boss health, poise, current phase and whether poise is broken.
+- Attach `BossEncounterPersistence` to the same root GameObject as `EnemyHealth`, `BossPoiseController` and `BossPhaseController`.
+- Health changes, phase changes, poise-break/recovery events, application pause and application quit trigger a snapshot save. Poise regeneration between events is captured on the next health change or app pause/quit.
+- On load, the saved health, poise and phase are restored. On player respawn, the boss is reset first and its saved encounter snapshot is reapplied.
+- Keep the Guardian's encounter ID unique and stable. The separate `EnemyWorldPersistence` defeated flag remains authoritative after a final boss defeat.
+- This stage does not save in-progress attack windups, cooldown timers, exact poise recovery lockout, boss position, or player position during an encounter. Respawn still returns the player to the last checkpoint.
+- Unity compile, save migration, app pause/quit, boss reload and Android device tests remain outstanding.
 
 ## Persistent pickups and doors (Stage 71)
 
