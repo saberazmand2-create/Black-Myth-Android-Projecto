@@ -222,10 +222,21 @@ public sealed class LocalSaveService : MonoBehaviour
 
             if (File.Exists(SavePath))
             {
-                // Do not overwrite a known-good backup with a corrupt main file
-                // when this write follows recovery from the backup.
+                // Preserve an existing valid backup if the main file is corrupt.
+                // SaveCheckpoint can call WriteSave without reading the old save first,
+                // so lastReadUsedBackup alone is not sufficient to protect the backup.
                 if (!lastReadUsedBackup)
-                    File.Copy(SavePath, BackupPath, true);
+                {
+                    bool mainSaveIsValid = TryRead(SavePath) != null;
+                    bool backupSaveIsValid = File.Exists(BackupPath) &&
+                        TryRead(BackupPath) != null;
+
+                    if (mainSaveIsValid)
+                        File.Copy(SavePath, BackupPath, true);
+                    else if (!backupSaveIsValid)
+                        Debug.LogWarning("LocalSaveService: Existing main save is invalid and no valid backup was found; preserving files until the new save is ready.", this);
+                }
+
                 File.Delete(SavePath);
             }
 
