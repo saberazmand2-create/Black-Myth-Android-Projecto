@@ -4,6 +4,10 @@
 Add these components to the Guardian root GameObject:
 - CharacterController
 - EnemyHealth
+- BossPoiseController
+- BossPhaseController
+- BossEncounterPersistence
+- EnemyWorldPersistence
 - IronstoneGuardianAI
 
 Assign the Aria root Transform and its AriaHealth component to the AI target fields.
@@ -120,3 +124,27 @@ No Unity compilation, Play Mode, or Android device test has been performed for S
 8. Verify a non-persistent enemy still resets on respawn.
 
 No Unity compilation, Play Mode, save-file migration test, or Android device test has been performed for Stage 72.
+
+
+## Resumable boss encounter (Stage 73)
+
+- Add `BossEncounterPersistence` to the Guardian root alongside `EnemyHealth`, `BossPoiseController` and `BossPhaseController`.
+- Assign the scene's `LocalSaveService` explicitly when possible.
+- Give `Encounter Id` a unique, stable value such as `level_01_echoing_ravine.guardian_encounter`. Do not reuse it for another boss.
+- Keep `EnemyWorldPersistence` on the Guardian as well. Its defeated flag is authoritative after the boss is finally defeated; the encounter snapshot is only for an unfinished fight.
+- Health and phase changes save a snapshot. Poise break/recovery events also save; ordinary poise regeneration is captured on the next health change or when the app is paused/closed.
+- When Aria respawns, the boss is reset and then the saved health, poise and phase are reapplied. The player still returns to the last checkpoint.
+- The snapshot does not include boss position, active attack timers, cooldowns, exact poise recovery lockout, or the player's position in the arena.
+
+### Required Unity checks
+
+1. Confirm all four required components are on the same Guardian root.
+2. Assign one LocalSaveService and a unique Encounter Id.
+3. Ensure EnemyWorldPersistence uses the same Guardian defeated flag as LevelFlowController.
+4. Damage the Guardian, pause the app, resume, and confirm health/poise/phase remain consistent.
+5. Defeat the Guardian's poise, pause/quit and reload; confirm broken poise state is restored for its configured break duration.
+6. Die during an unfinished encounter; confirm player returns to checkpoint while Guardian's saved health/poise/phase are restored.
+7. Defeat the Guardian fully; confirm the persistent defeated flag takes precedence over any older encounter snapshot.
+8. Test legacy schema-3 data with non-empty world flags; confirm migration to schema 4 preserves those flags.
+
+No Unity compilation, Play Mode, save migration test, application pause/quit test, or Android device test has been performed for Stage 73.
