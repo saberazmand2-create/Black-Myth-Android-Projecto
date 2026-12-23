@@ -79,3 +79,20 @@ No Unity compilation, Play Mode, or Android device test has been performed for t
 7. Confirm the level objective returns from GuardianDefeated to GuardianEncounter when a defeated Guardian is revived after player death.
 
 No Unity compilation, Animator Controller validation, Play Mode, or Android device test has been performed for Stage 66.
+
+
+## Event subscription lifecycle (Stage 68)
+
+- `EnemyHealth` now subscribes to `BossPoiseController` events in `OnEnable` and unsubscribes in `OnDisable`.
+- `IronstoneGuardianAI` now subscribes to `EnemyHealth.Defeated` and `StaggerTriggered` in `OnEnable`, and removes both handlers in `OnDisable`.
+- This matters because the Guardian disables its AI component on defeat while its Animator remains active for the defeat clip. The AI no longer remains registered as a listener while disabled.
+- Re-enabling the Guardian AI during respawn establishes one clean set of subscriptions. Defensive unsubscribe-before-subscribe calls prevent duplicate handlers if the component is enabled repeatedly.
+
+### Unity verification
+
+1. Enable and disable the Guardian AI component several times; confirm one defeat/stagger response per event.
+2. Defeat the Guardian and confirm the AI disables while the Animator continues the defeat animation.
+3. Respawn the Guardian and confirm the AI re-enables and reacts to later stagger events.
+4. Confirm boss poise changes still reach EnemyHealth while enabled, and no callbacks are delivered through the disabled EnemyHealth component.
+
+No Unity compilation, Play Mode, or Android device test has been performed for Stage 68.
