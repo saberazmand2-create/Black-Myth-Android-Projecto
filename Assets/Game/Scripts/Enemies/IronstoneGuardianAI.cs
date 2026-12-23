@@ -90,14 +90,23 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
         enemyHealth = GetComponent<EnemyHealth>();
         bossPoise = GetComponent<BossPoiseController>();
         bossPhases = GetComponent<BossPhaseController>();
+    }
+
+    private void OnEnable()
+    {
+        if (enemyHealth == null)
+            enemyHealth = GetComponent<EnemyHealth>();
+
         if (enemyHealth != null)
         {
+            enemyHealth.Defeated -= HandleDefeated;
+            enemyHealth.StaggerTriggered -= HandleStaggerTriggered;
             enemyHealth.Defeated += HandleDefeated;
             enemyHealth.StaggerTriggered += HandleStaggerTriggered;
         }
     }
 
-    private void OnDestroy()
+    private void OnDisable()
     {
         if (enemyHealth != null)
         {
