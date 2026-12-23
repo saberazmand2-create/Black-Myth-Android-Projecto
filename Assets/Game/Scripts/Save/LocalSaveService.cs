@@ -115,6 +115,7 @@ public sealed class LocalSaveService : MonoBehaviour
         data.schemaVersion = CurrentSchemaVersion;
         data.inventory = GetInventorySnapshot();
         data.worldProgress = GetWorldProgressSnapshot();
+        data.bossEncounters = GetBossEncounterSnapshot();
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
 
         if (!WriteSave(data))
@@ -309,6 +310,7 @@ public sealed class LocalSaveService : MonoBehaviour
         data.schemaVersion = CurrentSchemaVersion;
         data.inventory = GetInventorySnapshot();
         data.worldProgress = updated.CreateSnapshot();
+        data.bossEncounters = GetBossEncounterSnapshot();
         if (energyOverride.HasValue)
             data.playerEnergy = energyOverride.Value;
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
@@ -319,6 +321,92 @@ public sealed class LocalSaveService : MonoBehaviour
         worldProgress = updated.CreateSnapshot();
         HasValidSave = true;
         return true;
+    }
+
+    /// <summary>Returns a defensive copy of one saved boss encounter.</summary>
+    public bool TryGetBossEncounter(string encounterId, out BossEncounterEntry entry)
+    {
+        entry = null;
+        if (!InventoryIdRules.IsValid(encounterId) || bossEncounters == null ||
+            bossEncounters.encounters == null)
+            return false;
+
+        for (int i = 0; i < bossEncounters.encounters.Count; i++)
+        {
+            BossEncounterEntry candidate = bossEncounters.encounters[i];
+            if (candidate != null && string.Equals(candidate.id, encounterId, StringComparison.Ordinal))
+            {
+                entry = new BossEncounterEntry(candidate.id, candidate.health, candidate.poise,
+                    candidate.phase, candidate.poiseBroken);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Saves one boss snapshot without replacing checkpoint, resources, inventory or world flags.</summary>
+    public bool SaveBossEncounter(string encounterId, float health, float poise, int phase, bool poiseBroken)
+    {
+        if (!InventoryIdRules.IsValid(encounterId) || !IsFinite(health) || !IsFinite(poise) ||
+            health < 0f || poise < 0f || phase < 1 || phase > 3 ||
+            playerRoot == null || playerHealth == null || playerEnergy == null)
+        {
+            Debug.LogWarning("LocalSaveService: Boss encounter snapshot is invalid or required player references are missing.", this);
+            return false;
+        }
+
+        GameSaveData data = ReadSaveWithBackup();
+        if (data == null)
+        {
+            data = new GameSaveData
+            {
+                levelId = initialLevelId,
+                checkpointId = CurrentCheckpointId,
+                checkpointPosition = playerRoot.position,
+                checkpointRotation = playerRoot.rotation,
+                playerHealth = playerHealth.CurrentHealth,
+                playerEnergy = playerEnergy.CurrentEnergy,
+                inventory = GetInventorySnapshot(),
+                worldProgress = GetWorldProgressSnapshot()
+            };
+        }
+
+        BossEncounterSaveData updated = data.bossEncounters != null
+            ? data.bossEncounters.CreateSnapshot()
+            : new BossEncounterSaveData();
+        if (updated.encounters == null)
+            updated.encounters = new System.Collections.Generic.List<BossEncounterEntry>();
+
+        bool replaced = false;
+        for (int i = 0; i < updated.encounters.Count; i++)
+        {
+            if (string.Equals(updated.encounters[i].id, encounterId, StringComparison.Ordinal))
+            {
+                updated.encounters[i] = new BossEncounterEntry(encounterId, health, poise, phase, poiseBroken);
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced)
+            updated.encounters.Add(new BossEncounterEntry(encounterId, health, poise, phase, poiseBroken));
+
+        data.schemaVersion = CurrentSchemaVersion;
+        data.inventory = GetInventorySnapshot();
+        data.worldProgress = GetWorldProgressSnapshot();
+        data.bossEncounters = updated.CreateSnapshot();
+        data.savedAtUtc = DateTime.UtcNow.ToString("o");
+
+        if (!WriteSave(data))
+            return false;
+
+        bossEncounters = updated.CreateSnapshot();
+        HasValidSave = true;
+        return true;
+    }
+
+    private BossEncounterSaveData GetBossEncounterSnapshot()
+    {
+        return bossEncounters != null ? bossEncounters.CreateSnapshot() : new BossEncounterSaveData();
     }
 
     private WorldProgressData GetWorldProgressSnapshot()
