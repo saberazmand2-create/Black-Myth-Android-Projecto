@@ -39,6 +39,27 @@ The interaction controller selects the closest usable object in range and
 checks that it is generally in front of Aria. This is a prototype proximity
 system; it does not yet include line-of-sight obstruction checks.
 
+## Persistent world objects (Stage 71)
+
+- Put exactly one LocalSaveService in the gameplay scene and assign its player
+  references as described in the Save README. Pickups and doors try to locate
+  this service automatically, but explicit Inspector assignment is preferred.
+- For every CrystalEnergyPickup, set a unique worldFlagId. The default ID is
+  level_01_echoing_ravine.crystal_energy_pickup_01; change it for every
+  additional pickup. Do not reuse IDs between different objects.
+- A crystal is hidden after collection and remains hidden after reload. The
+  energy reward and collected flag are written together. If the save operation
+  fails, the energy is rolled back and the pickup remains available.
+- For every WorldDoorInteractable that should persist, assign a unique
+  worldFlagId and LocalSaveService. An empty ID means the door is session-only.
+  A configured persistent door cannot be interacted with if no save service is
+  available. Open and closed states are restored from the world flag.
+- Keep persistent IDs stable across scene edits and releases. Renaming a flag
+  after players have save data will make the old state unreachable unless a
+  migration is added.
+- World flags are stored as booleans. A flag value of false represents the
+  default/closed/uncollected state when no saved entry exists.
+
 ## Prototype limits
 Pulse uses a reusable NonAlloc overlap buffer and activates each distinct ResonanceInteractable at most once per cast, even if it has multiple colliders. If the 24-entry buffer fills, the controller logs one warning; increase its capacity if nearby objects are being missed. The interaction controller refreshes its target every 0.1 seconds by default and refreshes immediately when the interact button is pressed. It reuses a component list while checking collider parents instead of allocating a new component array for each collider. The 24-collider overlap buffer also reports once if it fills, because nearby interactables may then be missed. Tune the interval and buffer capacity in the Inspector. Line-of-sight checks, feedback, VFX, audio, and animation remain future work.
 No Unity compilation or device test has been performed.
