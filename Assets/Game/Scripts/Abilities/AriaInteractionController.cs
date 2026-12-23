@@ -23,6 +23,7 @@ public sealed class AriaInteractionController : MonoBehaviour
     private bool bufferFullWarningShown;
 
     public event Action<string> PromptChanged;
+    public string CurrentPrompt => currentTarget == null ? string.Empty : currentTarget.InteractionPrompt;
 
     private void Awake()
     {
