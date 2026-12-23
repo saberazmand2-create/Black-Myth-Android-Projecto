@@ -3,12 +3,12 @@ using UnityEngine;
 
 /// <summary>
 /// Serializable snapshot for the offline prototype save slot.
-/// Schema version 4 adds resumable boss encounter snapshots.
+/// Schema version 5 adds mission and one-time story-event progress.
 /// </summary>
 [Serializable]
 public sealed class GameSaveData
 {
-    public int schemaVersion = 4;
+    public int schemaVersion = 5;
     public string levelId = "level_01_echoing_ravine";
     public string checkpointId = "ravine_start";
     public Vector3 checkpointPosition;
@@ -19,4 +19,5 @@ public sealed class GameSaveData
     public InventorySaveData inventory = new InventorySaveData();
     public WorldProgressData worldProgress = new WorldProgressData();
     public BossEncounterSaveData bossEncounters = new BossEncounterSaveData();
+    public StoryProgressData storyProgress = new StoryProgressData();
 }
