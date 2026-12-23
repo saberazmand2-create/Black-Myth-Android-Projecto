@@ -108,6 +108,31 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
         StaggerTriggered?.Invoke();
     }
 
+    /// <summary>
+    /// Applies a defeat already recorded in the save file. The Defeated event
+    /// keeps AI and animation listeners in sync before the object is hidden.
+    /// </summary>
+    public void ApplyPersistentDefeatFromSave()
+    {
+        if (deactivationRoutine != null)
+        {
+            StopCoroutine(deactivationRoutine);
+            deactivationRoutine = null;
+        }
+
+        bool wasDefeated = IsDefeated;
+        CurrentHealth = 0f;
+        StaggerMeter = 0f;
+        HealthChanged?.Invoke(CurrentHealth, maxHealth);
+        StaggerChanged?.Invoke();
+
+        if (!wasDefeated)
+            Defeated?.Invoke();
+
+        if (gameObject.activeSelf)
+            gameObject.SetActive(false);
+    }
+
     public void ResetForRespawn()
     {
         bool wasDefeated = IsDefeated;
