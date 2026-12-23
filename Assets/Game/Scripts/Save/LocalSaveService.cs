@@ -411,6 +411,9 @@ public sealed class LocalSaveService : MonoBehaviour
             if (data.schemaVersion < CurrentSchemaVersion || data.worldProgress == null)
                 data.worldProgress = new WorldProgressData();
 
+            // Normalize every accepted legacy save to the current schema in memory.
+            data.schemaVersion = CurrentSchemaVersion;
+
             string inventoryError;
             if (!data.inventory.TryValidateStructure(out inventoryError))
             {
