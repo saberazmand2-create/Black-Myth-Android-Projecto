@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>Health plus normal-enemy stagger or optional boss poise forwarding.</summary>
@@ -11,7 +12,11 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
     [SerializeField, Min(1f)] private float staggerThreshold = 100f;
     [SerializeField, Min(0f)] private float staggerDecayPerSecond = 18f;
 
+    [Header("Defeat lifecycle")]
+    [SerializeField, Min(0.1f)] private float defeatDeactivationDelay = 2.5f;
+
     private BossPoiseController bossPoise;
+    private Coroutine deactivationRoutine;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth { get; private set; }
@@ -25,6 +30,7 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
     public event Action StaggerChanged;
     public event Action StaggerTriggered;
     public event Action Defeated;
+    public event Action Revived;
 
     private void Awake()
     {
@@ -96,6 +102,14 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
 
     public void ResetForRespawn()
     {
+        bool wasDefeated = IsDefeated;
+
+        if (deactivationRoutine != null)
+        {
+            StopCoroutine(deactivationRoutine);
+            deactivationRoutine = null;
+        }
+
         gameObject.SetActive(true);
         CurrentHealth = maxHealth;
         StaggerMeter = 0f;
@@ -104,6 +118,9 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
 
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
         StaggerChanged?.Invoke();
+
+        if (wasDefeated)
+            Revived?.Invoke();
     }
 
     public void ReceiveDamage(float amount)
@@ -117,12 +134,19 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
         if (IsDefeated)
         {
             Defeated?.Invoke();
-            gameObject.SetActive(false);
+            deactivationRoutine = StartCoroutine(DeactivateAfterDefeat());
         }
         else if (CurrentHealth < previousHealth)
         {
             HitReceived?.Invoke();
             HitReceivedWithDamage?.Invoke(amount);
         }
+    }
+
+    private IEnumerator DeactivateAfterDefeat()
+    {
+        yield return new WaitForSeconds(defeatDeactivationDelay);
+        deactivationRoutine = null;
+        gameObject.SetActive(false);
     }
 }
