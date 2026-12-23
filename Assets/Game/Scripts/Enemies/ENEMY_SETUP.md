@@ -96,3 +96,27 @@ No Unity compilation, Animator Controller validation, Play Mode, or Android devi
 4. Confirm boss poise changes still reach EnemyHealth while enabled, and no callbacks are delivered through the disabled EnemyHealth component.
 
 No Unity compilation, Play Mode, or Android device test has been performed for Stage 68.
+
+## Persistent enemy and boss defeat (Stage 72)
+
+- Add `EnemyWorldPersistence` beside `EnemyHealth` on each enemy or boss that must stay defeated after loading a save.
+- Assign the scene's `LocalSaveService` when possible. The component can find one in the active scene, but an explicit Inspector reference is preferred.
+- Give every enemy a unique, stable `Defeated Flag Id`. Example: `level_01_echoing_ravine.guardian_defeated`.
+- For the Guardian, set `EnemyWorldPersistence.Defeated Flag Id` to exactly the same value as `LevelFlowController.Guardian Defeated Flag Id`. The two components intentionally refer to the same objective.
+- The component listens for `WorldStateLoaded`; if the flag is true, it restores zero health, notifies defeat listeners, then deactivates the enemy.
+- On a normal defeat, it writes the flag. If saving fails, it warns and leaves the defeat non-persistent rather than claiming success.
+- `AriaDeathRespawnController` skips enemies whose persistence component confirms a saved defeat. Enemies without this component keep the earlier reset-on-respawn behaviour.
+- The level flow restores MechanismActivated, GuardianDefeated, or LevelCompleted from the saved mechanism, Guardian, and completion flags. Encounter-in-progress is not separately persisted in this stage.
+
+### Required Unity checks
+
+1. Add `EnemyWorldPersistence` to the Guardian root beside `EnemyHealth` and assign its save service.
+2. Use the same Guardian defeated ID in `EnemyWorldPersistence` and `LevelFlowController`.
+3. Add persistence components to ordinary enemies individually, each with a unique ID.
+4. Include the Guardian in `AriaDeathRespawnController.enemiesToReset`; its persistent flag must cause the reset loop to skip it after defeat.
+5. Defeat the Guardian, die before/after its deactivation delay, and confirm it remains defeated after respawn.
+6. Restart the game and confirm the Guardian remains absent and the level objective restores to GuardianDefeated.
+7. Test a save failure: the warning should appear and the enemy should remain eligible for reset.
+8. Verify a non-persistent enemy still resets on respawn.
+
+No Unity compilation, Play Mode, save-file migration test, or Android device test has been performed for Stage 72.
