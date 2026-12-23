@@ -112,3 +112,13 @@ gameplay integration and device testing.
 - The controller must live on an active GameObject outside the optional journal panel. Otherwise hiding the panel would also disable the controller that reopens it.
 - See `Assets/Game/Scripts/UI/QUEST_JOURNAL_SETUP.md` for Canvas, Scroll View, Text and Button wiring.
 - This stage adds the controller and setup documentation only. It does not create the Canvas/panel/prefabs or test the layout on device.
+
+
+## Quest notifications (Stage 76)
+
+- `QuestNotificationController.cs` displays queued objective and level-state notifications using standard Unity UI Text and CanvasGroup.
+- It listens to `LevelFlowController.StateChanged` for real transitions and `StateRestored` to silently synchronize after loading a save.
+- Keep the controller on an always-active GameObject outside the toast panel. The panel itself may be disabled between messages.
+- `ShowNotification(string)` is available to other gameplay systems for custom messages.
+- See `Assets/Game/Scripts/UI/QUEST_NOTIFICATION_SETUP.md` for Inspector wiring and layout notes.
+- No actual Canvas/panel/prefab or Android layout test is included in this code stage.
