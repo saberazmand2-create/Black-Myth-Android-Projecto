@@ -220,6 +220,16 @@ public sealed class LocalSaveService : MonoBehaviour
             string json = JsonUtility.ToJson(data, true);
             File.WriteAllText(temporaryPath, json);
 
+            // Validate the staged file before touching the current save or backup.
+            // This catches serialization or write problems while the last known-good
+            // files are still untouched.
+            if (TryRead(temporaryPath) == null)
+            {
+                Debug.LogError("LocalSaveService: Temporary save validation failed; existing save files were preserved.", this);
+                TryDeleteTemporaryFile(temporaryPath);
+                return false;
+            }
+
             if (File.Exists(SavePath))
             {
                 // Preserve an existing valid backup if the main file is corrupt.
