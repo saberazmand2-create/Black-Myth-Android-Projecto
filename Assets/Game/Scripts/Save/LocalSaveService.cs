@@ -38,6 +38,7 @@ public sealed class LocalSaveService : MonoBehaviour
     public InventoryService Inventory => inventoryService;
     public event Action WorldStateLoaded;
     public event Action StoryStateLoaded;
+    public event Action StoryProgressChanged;
 
     private void Awake()
     {
@@ -429,6 +430,32 @@ public sealed class LocalSaveService : MonoBehaviour
         return bossEncounters != null ? bossEncounters.CreateSnapshot() : new BossEncounterSaveData();
     }
 
+    /// <summary>Returns a defensive array of all saved mission records.</summary>
+    public MissionProgressEntry[] GetMissionProgressSnapshot()
+    {
+        if (storyProgress == null || storyProgress.missions == null)
+            return new MissionProgressEntry[0];
+
+        System.Collections.Generic.List<MissionProgressEntry> copy =
+            new System.Collections.Generic.List<MissionProgressEntry>();
+        for (int i = 0; i < storyProgress.missions.Count; i++)
+        {
+            MissionProgressEntry entry = storyProgress.missions[i];
+            if (entry != null)
+                copy.Add(new MissionProgressEntry(entry.missionId, entry.status, entry.objectiveId));
+        }
+        return copy.ToArray();
+    }
+
+    /// <summary>Returns a defensive array of handled one-time story event IDs.</summary>
+    public string[] GetHandledStoryEventSnapshot()
+    {
+        if (storyProgress == null || storyProgress.handledStoryEventIds == null)
+            return new string[0];
+
+        return storyProgress.handledStoryEventIds.ToArray();
+    }
+
     /// <summary>Reads a defensive copy of one mission's saved progress.</summary>
     public bool TryGetMissionProgress(string missionId, out MissionProgressEntry entry)
     {
@@ -544,6 +571,7 @@ public sealed class LocalSaveService : MonoBehaviour
 
         storyProgress = updated.CreateSnapshot();
         HasValidSave = true;
+        StoryProgressChanged?.Invoke();
         return true;
     }
 
