@@ -49,3 +49,11 @@ resource amounts. Listed guardian enemies are reactivated and reset.
 The prototype does not yet show a defeat screen, play a death animation, reset
 all enemy types, or persist enemy defeat/arena progression. Those need scene and
 gameplay integration and device testing.
+
+
+## Backup integrity correction (Stage 69)
+
+- Before copying the current main save over the backup, `LocalSaveService` now validates the main file with the same schema, checkpoint, numeric, rotation and inventory-structure checks used during loading.
+- If the main file is invalid but the existing backup is valid, the backup is preserved instead of being overwritten by corrupt data. This also covers direct checkpoint saves, which may call `WriteSave` without first attempting a load.
+- If the main file is valid, it remains the source for the next backup as before.
+- This protects the last known-good backup during this failure case. It does not make the file replacement fully atomic on every platform; Unity Editor and Android testing are still required.
