@@ -218,6 +218,45 @@ public sealed class LocalSaveService : MonoBehaviour
     /// <summary>Persists one world flag without replacing checkpoint, resources or inventory.</summary>
     public bool SetWorldFlag(string flagId, bool isActive)
     {
+        WorldProgressData updated;
+        if (!TryBuildWorldProgressUpdate(flagId, isActive, out updated))
+            return false;
+
+        for (int i = 0; i < updated.flags.Count; i++)
+        {
+            if (string.Equals(updated.flags[i].id, flagId, StringComparison.Ordinal) &&
+                updated.flags[i].isActive == isActive &&
+                GetWorldFlag(flagId) == isActive)
+                return true;
+        }
+
+        return SaveWorldProgress(updated);
+    }
+
+    /// <summary>
+    /// Atomically saves a world flag together with the energy value after a pickup.
+    /// This prevents a collected energy crystal from being remembered while its energy
+    /// reward is lost when the player reloads an older checkpoint snapshot.
+    /// </summary>
+    public bool SetWorldFlagAndEnergy(string flagId, bool isActive, float energyValue)
+    {
+        if (!IsFinite(energyValue) || playerEnergy == null)
+        {
+            Debug.LogWarning("LocalSaveService: Cannot save world flag with an invalid energy value.", this);
+            return false;
+        }
+
+        WorldProgressData updated;
+        if (!TryBuildWorldProgressUpdate(flagId, isActive, out updated))
+            return false;
+
+        float clampedEnergy = Mathf.Clamp(energyValue, 0f, playerEnergy.MaxEnergy);
+        return SaveWorldProgress(updated, clampedEnergy);
+    }
+
+    private bool TryBuildWorldProgressUpdate(string flagId, bool isActive, out WorldProgressData updated)
+    {
+        updated = null;
         if (!InventoryIdRules.IsValid(flagId))
         {
             Debug.LogWarning("LocalSaveService: Invalid world flag ID: " + flagId, this);
@@ -229,23 +268,21 @@ public sealed class LocalSaveService : MonoBehaviour
         if (worldProgress.flags == null)
             worldProgress.flags = new System.Collections.Generic.List<WorldProgressEntry>();
 
-        WorldProgressData updated = worldProgress.CreateSnapshot();
+        updated = worldProgress.CreateSnapshot();
         for (int i = 0; i < updated.flags.Count; i++)
         {
             if (string.Equals(updated.flags[i].id, flagId, StringComparison.Ordinal))
             {
-                if (updated.flags[i].isActive == isActive)
-                    return true;
                 updated.flags[i].isActive = isActive;
-                return SaveWorldProgress(updated);
+                return true;
             }
         }
 
         updated.flags.Add(new WorldProgressEntry(flagId, isActive));
-        return SaveWorldProgress(updated);
+        return true;
     }
 
-    private bool SaveWorldProgress(WorldProgressData updated)
+    private bool SaveWorldProgress(WorldProgressData updated, float? energyOverride = null)
     {
         if (playerRoot == null || playerHealth == null || playerEnergy == null)
         {
@@ -270,6 +307,8 @@ public sealed class LocalSaveService : MonoBehaviour
         data.schemaVersion = CurrentSchemaVersion;
         data.inventory = GetInventorySnapshot();
         data.worldProgress = updated.CreateSnapshot();
+        if (energyOverride.HasValue)
+            data.playerEnergy = energyOverride.Value;
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
 
         if (!WriteSave(data))
