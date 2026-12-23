@@ -81,6 +81,18 @@ public sealed class BossPhaseController : MonoBehaviour
         EvaluatePhase(currentHealth, maximumHealth);
     }
 
+    /// <summary>Restores the saved phase after health has been restored.</summary>
+    public void RestorePhase(int savedPhase)
+    {
+        int nextPhase = Mathf.Clamp(savedPhase, 1, 3);
+        if (nextPhase == CurrentPhase)
+            return;
+
+        int previousPhase = CurrentPhase;
+        CurrentPhase = nextPhase;
+        PhaseChanged?.Invoke(previousPhase, CurrentPhase);
+    }
+
     private void EvaluatePhase()
     {
         if (enemyHealth == null)
