@@ -141,8 +141,8 @@ public sealed class BossEncounterPersistence : MonoBehaviour
 
     private void SaveSnapshot()
     {
-        if (saveService == null || enemyHealth == null || bossPoise == null || bossPhases == null ||
-            string.IsNullOrWhiteSpace(encounterId))
+        if (saveService == null || enemyHealth == null || enemyHealth.IsDefeated ||
+            bossPoise == null || bossPhases == null || string.IsNullOrWhiteSpace(encounterId))
             return;
 
         if (!saveService.SaveBossEncounter(encounterId, enemyHealth.CurrentHealth,
