@@ -57,3 +57,25 @@ Guardian attacks now use non-allocating physics queries instead of checking only
 7. Confirm a single attack never applies damage more than once, even if Aria has multiple child colliders.
 
 No Unity compilation, Play Mode, or Android device test has been performed for this change.
+
+
+## Defeat and respawn lifecycle (Stage 66)
+
+- When health reaches zero, `EnemyHealth` publishes `Defeated` but keeps the GameObject active for the configurable `Defeat Deactivation Delay` (2.5 seconds by default).
+- `GuardianAnimatorBridge` listens to the event and immediately sets `IsDefeated` while clearing movement/attack/stagger flags. The Animator Controller must have a defeat transition with the highest priority and a non-looping defeat clip.
+- `IronstoneGuardianAI` cancels active attack warnings, enters its terminal defeated state, disables its CharacterController, and disables only its own AI component. The Animator and bridge remain enabled during the defeat animation.
+- After the delay, `EnemyHealth` deactivates the Guardian GameObject. If the player respawns earlier, `ResetForRespawn` cancels the pending deactivation.
+- On reset, health and poise are restored, the AI and CharacterController are enabled, and `EnemyHealth.Revived` is published only if the Guardian had actually been defeated.
+- The player respawn controller must include this Guardian in its `enemiesToReset` array. The LevelFlowController must have this exact Guardian's EnemyHealth assigned in the Inspector.
+
+### Unity verification
+
+1. Set a defeat clip longer than a short transition and set Defeat Deactivation Delay long enough for it to finish.
+2. Defeat the Guardian and confirm the Animator remains active and enters the defeat state.
+3. Confirm its CharacterController and AI stop while the defeat animation plays.
+4. Wait past the configured delay and confirm the Guardian GameObject deactivates.
+5. Defeat the Guardian, then trigger player respawn before the delay expires; confirm deactivation is cancelled and the Guardian resets.
+6. Trigger respawn after the Guardian has deactivated; confirm the object reactivates, health/poise restore, and AI/CharacterController resume.
+7. Confirm the level objective returns from GuardianDefeated to GuardianEncounter when a defeated Guardian is revived after player death.
+
+No Unity compilation, Animator Controller validation, Play Mode, or Android device test has been performed for Stage 66.
