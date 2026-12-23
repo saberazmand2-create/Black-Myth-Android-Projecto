@@ -37,17 +37,25 @@ public sealed class EnemyHealth : MonoBehaviour, IDamageable, IStaggerable
         bossPoise = GetComponent<BossPoiseController>();
         CurrentHealth = maxHealth;
 
-        if (bossPoise != null)
-        {
-            bossPoise.PoiseChanged += HandleBossPoiseChanged;
-            bossPoise.PoiseBroken += HandleBossPoiseBroken;
-        }
-
         HealthChanged?.Invoke(CurrentHealth, maxHealth);
         StaggerChanged?.Invoke();
     }
 
-    private void OnDestroy()
+    private void OnEnable()
+    {
+        if (bossPoise == null)
+            bossPoise = GetComponent<BossPoiseController>();
+
+        if (bossPoise != null)
+        {
+            bossPoise.PoiseChanged -= HandleBossPoiseChanged;
+            bossPoise.PoiseBroken -= HandleBossPoiseBroken;
+            bossPoise.PoiseChanged += HandleBossPoiseChanged;
+            bossPoise.PoiseBroken += HandleBossPoiseBroken;
+        }
+    }
+
+    private void OnDisable()
     {
         if (bossPoise != null)
         {
