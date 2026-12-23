@@ -177,6 +177,7 @@ public sealed class LocalSaveService : MonoBehaviour
         CurrentCheckpointId = data.checkpointId;
         worldProgress = data.worldProgress != null ? data.worldProgress.CreateSnapshot() : new WorldProgressData();
         HasValidSave = true;
+        WorldStateLoaded?.Invoke();
         return true;
     }
 
