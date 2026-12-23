@@ -55,5 +55,6 @@ gameplay integration and device testing.
 
 - Before copying the current main save over the backup, `LocalSaveService` now validates the main file with the same schema, checkpoint, numeric, rotation and inventory-structure checks used during loading.
 - If the main file is invalid but the existing backup is valid, the backup is preserved instead of being overwritten by corrupt data. This also covers direct checkpoint saves, which may call `WriteSave` without first attempting a load.
+- Every new save is first written to the temporary file and parsed/validated with the normal schema, checkpoint, numeric, rotation and inventory checks. If temporary validation fails, the current main save and backup are left untouched.
 - If the main file is valid, it remains the source for the next backup as before.
 - This protects the last known-good backup during this failure case. It does not make the file replacement fully atomic on every platform; Unity Editor and Android testing are still required.
