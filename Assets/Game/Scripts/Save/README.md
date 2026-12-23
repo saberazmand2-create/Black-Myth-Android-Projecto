@@ -22,9 +22,9 @@
 - Save data stays on the device in Unity's persistent data directory.
 
 ## Current prototype limits
-- One local save slot. Schema version 4 stores inventory, world progress and resumable boss encounter snapshots; versions 1-3 are migrated in memory and written as version 4 on the next successful save.
+- One local save slot. Schema version 5 stores inventory, world progress, resumable boss encounter snapshots, mission progress and one-time story-event markers; versions 1-4 are migrated in memory and written as version 5 on the next successful save.
 - Checkpoint position and rotation are saved as world-space values; scene geometry must remain compatible. Loaded rotations are checked for finite, non-zero components and normalized before being applied.
-- World progress is stored as stable boolean flags. The Echoing Ravine ResonanceGate uses level_01_echoing_ravine.mechanism_open. Stage 71 also adds persistent collection for energy pickups and optional open/closed state for doors. Enemy defeat state, story flags and scene transitions use separate integrations; resumable boss snapshots are stored separately from boolean world flags.
+- World progress is stored as stable boolean flags. The Echoing Ravine ResonanceGate uses level_01_echoing_ravine.mechanism_open. Stage 71 also adds persistent collection for energy pickups and optional open/closed state for doors. Enemy defeat state and scene transitions use separate integrations; resumable boss snapshots and mission/story progress are stored in dedicated data collections.
 - Assign the project's ItemCatalog asset to the Inventory section of LocalSaveService. Without a valid catalog, inventory add/remove operations are rejected; loaded entries are retained.
 - Access runtime inventory through LocalSaveService.Inventory. Successful inventory changes trigger an immediate save while preserving the current saved checkpoint and player resource snapshot.
 - Unknown item IDs are retained in the save data and are not silently deleted during load or subsequent inventory snapshots.
@@ -89,3 +89,16 @@ gameplay integration and device testing.
 - Assign one LocalSaveService in the scene. The objects can auto-find it, but explicit Inspector references are recommended.
 - Stable IDs must not be reused by different objects or casually renamed after release.
 - This stage adds code and setup documentation only. Unity compile, Play Mode, reload, save-failure and Android device tests have not been performed.
+
+
+## Mission and story progress (Stage 74)
+
+- GameSaveData schema 5 adds `StoryProgressData`, preserving the existing checkpoint, player resources, inventory, world flags and boss snapshots.
+- Versions 1-4 are accepted. Schemas 1-2 receive empty world progress, schemas 1-3 receive empty boss snapshots, and schemas 1-4 receive empty story progress. Existing data from newer legacy schemas is preserved during migration.
+- Mission records store a stable mission ID, lifecycle status (NotStarted, Active, Completed or Failed) and the current objective ID.
+- Story-event markers store stable IDs only. They can prevent an event or dialogue trigger from being replayed, but this stage does not contain dialogue text, cutscene assets or a branching narrative engine.
+- `LocalSaveService.TryGetMissionProgress`, `SetMissionProgress`, `HasHandledStoryEvent` and `MarkStoryEventHandled` provide the runtime API.
+- Echoing Ravine's main mission is connected to the level flow. Its current objective is updated as the player activates the mechanism, reaches the Guardian encounter, defeats the Guardian and reaches the exit.
+- Existing world flags remain the primary source for mechanism, Guardian-defeat and level-completion state. Mission progress is used as a fallback when those flags are unavailable, and older valid saves are backfilled with the matching mission objective.
+- Stable IDs must not be casually renamed after release. Use unique IDs for each mission, objective and one-time event.
+- Unity compilation, migration fixtures for schemas 1-4, save corruption tests, Play Mode and Android device tests remain outstanding.
