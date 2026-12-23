@@ -52,3 +52,12 @@
 - `QuestNotificationController` به `StateChanged` گوش می‌دهد و برای تغییر واقعی هدف، اعلان صف‌بندی‌شده نمایش می‌دهد.
 - `StateRestored` هنگام بازیابی وضعیت از Save پیش از `StateChanged` منتشر می‌شود؛ اعلان‌ها وضعیت بارگذاری‌شده را بی‌صدا همگام می‌کنند تا هنگام Load پیام پیشرفت جعلی ظاهر نشود.
 - راهنمای ساخت پنل اعلان و اتصال CanvasGroup/Text در `Assets/Game/Scripts/UI/QUEST_NOTIFICATION_SETUP.md` قرار دارد.
+
+
+## نشانگر هدف مأموریت (مرحله ۷۷)
+
+- `QuestObjectiveMarkerController` نشانگر World Space را بر اساس وضعیت فعلی مرحله به مقصد درست منتقل می‌کند.
+- مقصدهای دروازه کریستالی، میدان نگهبان، نگهبان اصلی و خروج دره باید جداگانه در Inspector متصل شوند.
+- نشانگر پس از تکمیل مرحله پنهان می‌شود و فاصله تقریبی دوربین تا مقصد را نمایش می‌دهد.
+- راهنمای کامل ساخت و اتصال نشانگر در `Assets/Game/Scripts/UI/QUEST_OBJECTIVE_MARKER_SETUP.md` قرار دارد.
+- این قابلیت هنوز در Unity Editor یا دستگاه Android آزمایش نشده است.
