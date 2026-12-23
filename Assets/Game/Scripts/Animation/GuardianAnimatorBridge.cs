@@ -40,7 +40,10 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
     private void OnEnable()
     {
         if (enemyHealth != null)
+        {
             enemyHealth.HitReceivedWithDamage += HandleHitReceived;
+            enemyHealth.Defeated += HandleDefeated;
+        }
 
         if (guardianAI != null)
         {
@@ -54,7 +57,10 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
     private void OnDisable()
     {
         if (enemyHealth != null)
+        {
             enemyHealth.HitReceivedWithDamage -= HandleHitReceived;
+            enemyHealth.Defeated -= HandleDefeated;
+        }
 
         if (guardianAI != null)
         {
@@ -63,6 +69,20 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
             guardianAI.SpecialAttackResolved -= HandleSpecialAttackResolved;
             guardianAI.SpecialAttackCancelled -= HandleSpecialAttackResolved;
         }
+    }
+
+    private void HandleDefeated()
+    {
+        if (animator == null || !animator.isActiveAndEnabled)
+            return;
+
+        animator.ResetTrigger(Hit);
+        animator.ResetTrigger(HitHeavy);
+        animator.SetBool(IsAttacking, false);
+        animator.SetBool(IsMoving, false);
+        animator.SetBool(IsStaggered, false);
+        animator.SetBool(IsPoiseBroken, false);
+        animator.SetBool(IsDefeated, true);
     }
 
     private void HandleAttackTelegraphed(float radius, float warningSeconds)
