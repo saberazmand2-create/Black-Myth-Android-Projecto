@@ -428,7 +428,7 @@ public sealed class LocalSaveService : MonoBehaviour
         {
             GameSaveData data = JsonUtility.FromJson<GameSaveData>(File.ReadAllText(path));
             if (data == null ||
-                (data.schemaVersion != LegacySchemaVersion && data.schemaVersion != InventorySchemaVersion && data.schemaVersion != CurrentSchemaVersion) ||
+                (data.schemaVersion != LegacySchemaVersion && data.schemaVersion != InventorySchemaVersion && data.schemaVersion != WorldProgressSchemaVersion && data.schemaVersion != CurrentSchemaVersion) ||
                 string.IsNullOrWhiteSpace(data.checkpointId) ||
                 !IsFinite(data.playerHealth) || !IsFinite(data.playerEnergy) ||
                 !IsFinite(data.checkpointPosition.x) ||
@@ -450,8 +450,12 @@ public sealed class LocalSaveService : MonoBehaviour
             }
 
             // Schemas 1 and 2 predate persistent world flags.
-            if (data.schemaVersion < CurrentSchemaVersion || data.worldProgress == null)
+            if (data.schemaVersion < WorldProgressSchemaVersion || data.worldProgress == null)
                 data.worldProgress = new WorldProgressData();
+
+            // Schemas 1-3 predate resumable boss encounter snapshots.
+            if (data.bossEncounters == null)
+                data.bossEncounters = new BossEncounterSaveData();
 
             // Normalize every accepted legacy save to the current schema in memory.
             data.schemaVersion = CurrentSchemaVersion;
