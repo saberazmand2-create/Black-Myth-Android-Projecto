@@ -489,8 +489,15 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
 
     private void HandleDefeated()
     {
+        CancelSpecialAttackIfActive();
         CancelNormalAttackIfActive();
         state = State.Defeated;
+
+        // Stop physical movement/collision while leaving the Animator and
+        // its bridge active for the defeat animation.
+        if (controller != null)
+            controller.enabled = false;
+
         enabled = false;
     }
 
@@ -510,6 +517,10 @@ public sealed class IronstoneGuardianAI : MonoBehaviour, IParryReactive
         activeSpecialCooldown = 0f;
         hasRolledSpecialForCurrentEngagement = false;
         attackApplied = false;
+
+        if (controller != null)
+            controller.enabled = true;
+
         enabled = true;
     }
 
