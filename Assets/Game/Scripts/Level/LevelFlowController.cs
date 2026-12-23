@@ -22,6 +22,7 @@ public sealed class LevelFlowController : MonoBehaviour
     [SerializeField] private LocalSaveService saveService;
 
     [Header("Persistent objective IDs")]
+    [SerializeField] private string mechanismOpenFlagId = "level_01_echoing_ravine.mechanism_open";
     [SerializeField] private string guardianDefeatedFlagId = "level_01_echoing_ravine.guardian_defeated";
     [SerializeField] private string levelCompletedFlagId = "level_01_echoing_ravine.level_completed";
 
@@ -108,7 +109,8 @@ public sealed class LevelFlowController : MonoBehaviour
         {
             restoredState = StageState.GuardianDefeated;
         }
-        else if (resonanceGate != null && resonanceGate.IsOpen)
+        else if (!string.IsNullOrWhiteSpace(mechanismOpenFlagId) &&
+                 saveService.GetWorldFlag(mechanismOpenFlagId))
         {
             restoredState = StageState.MechanismActivated;
         }
