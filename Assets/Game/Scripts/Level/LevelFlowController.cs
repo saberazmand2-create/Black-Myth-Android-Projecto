@@ -58,10 +58,7 @@ public sealed class LevelFlowController : MonoBehaviour
         }
 
         if (saveService != null)
-        {
-            saveService.WorldStateLoaded += HandleWorldStateLoaded;
             saveService.StoryStateLoaded += HandleWorldStateLoaded;
-        }
     }
 
     private void OnDisable()
@@ -76,10 +73,7 @@ public sealed class LevelFlowController : MonoBehaviour
         }
 
         if (saveService != null)
-        {
-            saveService.WorldStateLoaded -= HandleWorldStateLoaded;
             saveService.StoryStateLoaded -= HandleWorldStateLoaded;
-        }
     }
 
     /// <summary>Called by the encounter trigger after the mechanism is activated.</summary>
@@ -128,6 +122,31 @@ public sealed class LevelFlowController : MonoBehaviour
                  saveService.GetWorldFlag(mechanismOpenFlagId))
         {
             restoredState = StageState.MechanismActivated;
+        }
+        else if (saveService.TryGetMissionProgress(MainMissionId, out MissionProgressEntry mission))
+        {
+            if (mission.status == (int)MissionProgressStatus.Completed)
+            {
+                restoredState = StageState.LevelCompleted;
+            }
+            else
+            {
+                switch (mission.objectiveId)
+                {
+                    case "reach_guardian_arena":
+                        restoredState = StageState.MechanismActivated;
+                        break;
+                    case "defeat_ironstone_guardian":
+                        restoredState = StageState.GuardianEncounter;
+                        break;
+                    case "reach_ravine_exit":
+                        restoredState = StageState.GuardianDefeated;
+                        break;
+                    default:
+                        restoredState = StageState.Exploring;
+                        break;
+                }
+            }
         }
         else
         {
