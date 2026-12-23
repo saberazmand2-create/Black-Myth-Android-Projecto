@@ -102,3 +102,13 @@ gameplay integration and device testing.
 - Existing world flags remain the primary source for mechanism, Guardian-defeat and level-completion state. Mission progress is used as a fallback when those flags are unavailable, and older valid saves are backfilled with the matching mission objective.
 - Stable IDs must not be casually renamed after release. Use unique IDs for each mission, objective and one-time event.
 - Unity compilation, migration fixtures for schemas 1-4, save corruption tests, Play Mode and Android device tests remain outstanding.
+
+
+## Quest journal UI (Stage 75)
+
+- `QuestJournalController.cs` reads mission and handled-story-event snapshots from LocalSaveService and renders a Persian journal into a standard Unity UI Text component.
+- The UI refreshes after story data loads, mission/story progress is saved, and LevelFlowController changes state.
+- Public `ToggleJournal`, `ShowJournal`, `HideJournal` and `RefreshJournal` methods can be connected to Unity Buttons or called by other UI code.
+- The controller must live on an active GameObject outside the optional journal panel. Otherwise hiding the panel would also disable the controller that reopens it.
+- See `Assets/Game/Scripts/UI/QUEST_JOURNAL_SETUP.md` for Canvas, Scroll View, Text and Button wiring.
+- This stage adds the controller and setup documentation only. It does not create the Canvas/panel/prefabs or test the layout on device.
