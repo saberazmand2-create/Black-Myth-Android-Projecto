@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -15,8 +16,11 @@ public sealed class AriaInteractionController : MonoBehaviour
     [SerializeField] private LayerMask interactableLayers = ~0;
 
     private readonly Collider[] results = new Collider[24];
+    // Reused for every collider query; avoids allocating a new component array per candidate.
+    private readonly List<MonoBehaviour> parentBehaviours = new List<MonoBehaviour>(8);
     private IPlayerInteractable currentTarget;
     private float refreshTimer;
+    private bool bufferFullWarningShown;
 
     public event Action<string> PromptChanged;
 
@@ -59,16 +63,23 @@ public sealed class AriaInteractionController : MonoBehaviour
             origin, interactionRadius, results, interactableLayers,
             QueryTriggerInteraction.Collide);
 
+        if (count == results.Length && !bufferFullWarningShown)
+        {
+            bufferFullWarningShown = true;
+            Debug.LogWarning("AriaInteractionController: interaction overlap buffer is full. Some nearby interactables may be missed; increase the buffer capacity.", this);
+        }
+
         for (int i = 0; i < count; i++)
         {
             Collider hit = results[i];
             if (hit == null)
                 continue;
 
-            MonoBehaviour[] behaviours = hit.GetComponentsInParent<MonoBehaviour>();
-            for (int j = 0; j < behaviours.Length; j++)
+            parentBehaviours.Clear();
+            hit.GetComponentsInParent<MonoBehaviour>(false, parentBehaviours);
+            for (int j = 0; j < parentBehaviours.Count; j++)
             {
-                IPlayerInteractable candidate = behaviours[j] as IPlayerInteractable;
+                IPlayerInteractable candidate = parentBehaviours[j] as IPlayerInteractable;
                 if (candidate == null || !candidate.CanInteract(transform))
                     continue;
 
