@@ -22,9 +22,9 @@
 - Save data stays on the device in Unity's persistent data directory.
 
 ## Current prototype limits
-- One local save slot. Schema version 2 stores inventory; version 1 saves are migrated in memory on load and written as version 2 on the next successful save.
+- One local save slot. Schema version 3 stores inventory and world progress; version 1 and 2 saves are migrated in memory and written as version 3 on the next successful save.
 - Checkpoint position and rotation are saved as world-space values; scene geometry must remain compatible. Loaded rotations are checked for finite, non-zero components and normalized before being applied.
-- Story flags, opened gates, collected pickups, menu UI and scene transitions are not yet persisted. Inventory entries are stored by stable item ID and quantity.
+- World progress is stored as stable boolean flags. The Echoing Ravine ResonanceGate uses `level_01_echoing_ravine.mechanism_open`; other pickups, enemy defeat state, story flags and scene transitions still need their own integrations. Inventory entries are stored by stable item ID and quantity.
 - Assign the project's ItemCatalog asset to the Inventory section of LocalSaveService. Without a valid catalog, inventory add/remove operations are rejected; loaded entries are retained.
 - Access runtime inventory through LocalSaveService.Inventory. Successful inventory changes trigger an immediate save while preserving the current saved checkpoint and player resource snapshot.
 - Unknown item IDs are retained in the save data and are not silently deleted during load or subsequent inventory snapshots.
@@ -58,3 +58,15 @@ gameplay integration and device testing.
 - Every new save is first written to the temporary file and parsed/validated with the normal schema, checkpoint, numeric, rotation and inventory checks. If temporary validation fails, the current main save and backup are left untouched.
 - If the main file is valid, it remains the source for the next backup as before.
 - This protects the last known-good backup during this failure case. It does not make the file replacement fully atomic on every platform; Unity Editor and Android testing are still required.
+
+## Persistent world progress (Stage 70)
+
+- `GameSaveData` schema 3 adds `WorldProgressData` without removing checkpoint, resource or inventory fields.
+- Version 1 and version 2 saves are accepted and migrated in memory. Older saves start with an empty world-progress list; the next successful save writes schema 3.
+- `LocalSaveService.GetWorldFlag(id)` reads a saved boolean flag.
+- `LocalSaveService.SetWorldFlag(id, value)` saves a flag while preserving the saved checkpoint, resources and inventory.
+- Flag IDs use the same stable lowercase ID rules as inventory IDs. Duplicate and malformed flag entries make a save invalid so a valid backup can be used.
+- `WorldStateLoaded` is raised after load, after a no-save reset, after save deletion and after checkpoint restore so world objects can reapply their saved state.
+- `ResonanceGate` reads and writes `level_01_echoing_ravine.mechanism_open`. Assign `LocalSaveService` and keep the default stable flag ID unless the project intentionally changes it.
+- This stage does not yet persist every pickup, enemy defeat, quest, opened door or cinematic/story branch. Integrate each world object with a unique flag in a later stage.
+- Unity compile, Play Mode, legacy-save migration and Android persistence tests remain outstanding.
