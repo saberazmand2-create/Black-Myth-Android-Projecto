@@ -660,7 +660,7 @@ public sealed class LocalSaveService : MonoBehaviour
         {
             GameSaveData data = JsonUtility.FromJson<GameSaveData>(File.ReadAllText(path));
             if (data == null ||
-                (data.schemaVersion != LegacySchemaVersion && data.schemaVersion != InventorySchemaVersion && data.schemaVersion != WorldProgressSchemaVersion && data.schemaVersion != CurrentSchemaVersion) ||
+                (data.schemaVersion != LegacySchemaVersion && data.schemaVersion != InventorySchemaVersion && data.schemaVersion != WorldProgressSchemaVersion && data.schemaVersion != BossEncounterSchemaVersion && data.schemaVersion != CurrentSchemaVersion) ||
                 string.IsNullOrWhiteSpace(data.checkpointId) ||
                 !IsFinite(data.playerHealth) || !IsFinite(data.playerEnergy) ||
                 !IsFinite(data.checkpointPosition.x) ||
