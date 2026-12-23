@@ -91,6 +91,13 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
                 if (persistence != null && persistence.IsPersistentlyDefeated)
                     continue;
 
+                BossEncounterPersistence bossPersistence = enemy.GetComponent<BossEncounterPersistence>();
+                if (bossPersistence != null)
+                {
+                    bossPersistence.ResetForPlayerRespawn();
+                    continue;
+                }
+
                 EnemyHealth enemyHealth = enemy.GetComponent<EnemyHealth>();
                 if (enemyHealth != null)
                     enemyHealth.ResetForRespawn();
