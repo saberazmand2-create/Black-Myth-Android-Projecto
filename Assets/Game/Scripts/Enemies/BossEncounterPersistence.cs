@@ -50,7 +50,6 @@ public sealed class BossEncounterPersistence : MonoBehaviour
         if (bossPoise != null)
         {
             bossPoise.PoiseChanged -= HandlePoiseChanged;
-            bossPoise.PoiseChanged -= HandlePoiseChanged;
             bossPoise.PoiseBroken -= HandlePoiseStateChanged;
             bossPoise.PoiseRecovered -= HandlePoiseStateChanged;
             bossPoise.PoiseChanged += HandlePoiseChanged;
@@ -97,6 +96,7 @@ public sealed class BossEncounterPersistence : MonoBehaviour
 
         if (bossPoise != null)
         {
+            bossPoise.PoiseChanged -= HandlePoiseChanged;
             bossPoise.PoiseBroken -= HandlePoiseStateChanged;
             bossPoise.PoiseRecovered -= HandlePoiseStateChanged;
         }
