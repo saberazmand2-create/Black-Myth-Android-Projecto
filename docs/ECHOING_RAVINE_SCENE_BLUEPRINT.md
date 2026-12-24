@@ -2,10 +2,10 @@
 نسخه: 1.0
 مرحله پروژه: 44
 وضعیت: طراحی اجرایی و آماده‌سازی برای Graybox؛ هنوز صحنه Unity ساخته یا آزمایش نشده
-موتور: Unity 6000.6.12f1
+موتور: Unity 6000.7.0f1 (نسخه ثبت‌شده فعلی پروژه)
 رندر: URP (پس از نصب و تنظیم در Editor)
 پلتفرم هدف: Android
-صحنه پیشنهادی: `L01_EchoingRavine`
+نام فایل صحنه: `L01_EchoingRavine.unity`
 
 ## 1. هدف این سند
 این سند طرح سطح بالا در `docs/LEVEL_01_ECHOING_RAVINE.md` را به نقشه اجرایی قابل تبدیل به Graybox تبدیل می‌کند. هدف آن تعیین ترتیب فضاها، ابعاد اولیه، نقاط کلیدی، مسیر دوربین، رابط لمسی، رویدادهای مرحله و معیارهای پذیرش است.
@@ -236,23 +236,21 @@ L01_EchoingRavine
 ## 12. رویدادها و اتصال منطق مرحله
 جریان پیشنهادی:
 
-- `PlayerEnteredEchoHall`
-- `CrystalMechanismActivated`
-- `MainGateOpened`
-- `GuardianEncounterStarted`
-- `GuardianDefeated`
-- `ExitReached`
-- `LevelCompleted`
+- `ResonanceGate.Opened` به `LevelFlowController` اطلاع می‌دهد که سازوکار فعال شده است.
+- `LevelFlowZone` با نوع `GuardianEncounter`، متد `NotifyGuardianEncounterStarted()` را فراخوانی می‌کند.
+- `EnemyHealth.Defeated` نگهبان اصلی، وضعیت را به `GuardianDefeated` منتقل می‌کند.
+- `LevelFlowZone` با نوع `LevelExit`، متد `NotifyExitReached()` را فراخوانی می‌کند.
+- `LevelFlowController.LevelCompleted` رویداد پایان مرحله را منتشر می‌کند.
 
 هر رویداد باید اعتبارسنجی شود و فقط یک بار اثر مرحله‌ای خود را اعمال کند. رویداد شکست دشمن باید به وضعیت معتبر `EnemyHealth` متصل باشد؛ صرف پخش انیمیشن شکست برای تکمیل مرحله کافی نیست.
 
 وضعیت‌های سطح:
-`Intro → Explore → MechanismActivated → GuardianEncounter → GuardianDefeated → LevelCompleted`
+`Exploring → MechanismActivated → GuardianEncounter → GuardianDefeated → LevelCompleted` (نام‌های دقیق enum فعلی `LevelFlowController.StageState`)
 
 بازشدن دروازه تالار و دروازه خروج دو شرط جداگانه دارند. شکست نگهبان نباید به‌صورت تصادفی وضعیت سازوکار کریستالی اولیه را تغییر دهد.
 
 ## 13. ترتیب ساخت Graybox در Unity
-1. ایجاد صحنه خالی `L01_EchoingRavine` و ذخیره آن.
+1. ایجاد صحنه خالی `L01_EchoingRavine.unity` و ذخیره آن.
 2. ساخت زمین و پنج ناحیه با Cube/Plane ساده.
 3. اتصال مسیرها و بررسی عرض مسیرها و برخوردها.
 4. قراردادن Spawn آریا و دوربین.
