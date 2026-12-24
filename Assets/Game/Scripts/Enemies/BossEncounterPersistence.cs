@@ -37,7 +37,7 @@ public sealed class BossEncounterPersistence : MonoBehaviour
     {
         CacheComponents();
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
 
         if (enemyHealth != null)
         {
