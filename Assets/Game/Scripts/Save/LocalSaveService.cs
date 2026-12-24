@@ -191,6 +191,9 @@ public sealed class LocalSaveService : MonoBehaviour
         playerHealth.SetHealthFromSave(playerHealth.MaxHealth * Mathf.Clamp01(healthFraction));
         playerEnergy.SetEnergyFromSave(playerEnergy.MaxEnergy * Mathf.Clamp01(energyFraction));
         CurrentCheckpointId = data.checkpointId;
+        // The backup file may be older than the in-memory inventory. Rebind the
+        // service to the exact snapshot selected for this respawn restore.
+        BindInventory(data.inventory);
         worldProgress = data.worldProgress != null ? data.worldProgress.CreateSnapshot() : new WorldProgressData();
         bossEncounters = data.bossEncounters != null ? data.bossEncounters.CreateSnapshot() : new BossEncounterSaveData();
         storyProgress = data.storyProgress != null ? data.storyProgress.CreateSnapshot() : new StoryProgressData();
