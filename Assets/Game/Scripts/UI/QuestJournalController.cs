@@ -86,7 +86,7 @@ public sealed class QuestJournalController : MonoBehaviour
 
         if (saveService == null)
         {
-            journalText.text = "دفتر مأموریت در دسترس نیست. اتصال LocalSaveService را بررسی کن.";
+            journalText.text = "Quest journal is unavailable. Check the LocalSaveService reference.";
             return;
         }
 
@@ -94,13 +94,13 @@ public sealed class QuestJournalController : MonoBehaviour
         string[] storyEvents = saveService.GetHandledStoryEventSnapshot();
         StringBuilder builder = new StringBuilder(512);
 
-        builder.AppendLine("دفتر مأموریت‌ها");
+        builder.AppendLine("QUEST JOURNAL");
         builder.AppendLine("====================");
         builder.AppendLine();
 
         if (missions.Length == 0)
         {
-            builder.AppendLine("هنوز مأموریتی در دفتر ثبت نشده است.");
+            builder.AppendLine("No missions have been recorded yet.");
         }
         else
         {
@@ -116,11 +116,11 @@ public sealed class QuestJournalController : MonoBehaviour
                     activeCount++;
             }
 
-            builder.Append("مأموریت‌های تکمیل‌شده: ");
+            builder.Append("Completed missions: ");
             builder.Append(completedCount);
-            builder.Append(" از ");
+            builder.Append(" of ");
             builder.AppendLine(missions.Length.ToString());
-            builder.Append("مأموریت‌های فعال: ");
+            builder.Append("Active missions: ");
             builder.AppendLine(activeCount.ToString());
             builder.AppendLine();
 
@@ -128,12 +128,12 @@ public sealed class QuestJournalController : MonoBehaviour
             {
                 MissionProgressEntry mission = missions[i];
                 builder.AppendLine(GetMissionTitle(mission.missionId));
-                builder.Append("وضعیت: ");
+                builder.Append("Status: ");
                 builder.AppendLine(GetStatusLabel(mission.status));
 
                 if (!string.IsNullOrEmpty(mission.objectiveId))
                 {
-                    builder.Append("هدف فعلی: ");
+                    builder.Append("Current objective: ");
                     builder.AppendLine(GetObjectiveLabel(mission.objectiveId));
                 }
 
@@ -142,7 +142,7 @@ public sealed class QuestJournalController : MonoBehaviour
         }
 
         builder.AppendLine();
-        builder.Append("رویدادهای داستانی ثبت‌شده: ");
+        builder.Append("Recorded story events: ");
         builder.AppendLine(storyEvents.Length.ToString());
 
         if (storyEvents.Length > 0)
@@ -162,7 +162,7 @@ public sealed class QuestJournalController : MonoBehaviour
     private static string GetMissionTitle(string missionId)
     {
         if (missionId == "level_01_echoing_ravine.main")
-            return "دره پژواک — مأموریت اصلی";
+            return "Echoing Ravine — Main Mission";
 
         return missionId.Replace('_', ' ');
     }
@@ -172,15 +172,15 @@ public sealed class QuestJournalController : MonoBehaviour
         switch (status)
         {
             case (int)MissionProgressStatus.NotStarted:
-                return "شروع‌نشده";
+                return "Not Started";
             case (int)MissionProgressStatus.Active:
-                return "در حال انجام";
+                return "Active";
             case (int)MissionProgressStatus.Completed:
-                return "تکمیل‌شده";
+                return "Completed";
             case (int)MissionProgressStatus.Failed:
-                return "ناموفق";
+                return "Failed";
             default:
-                return "وضعیت ناشناخته";
+                return "Unknown Status";
         }
     }
 
@@ -189,13 +189,13 @@ public sealed class QuestJournalController : MonoBehaviour
         switch (objectiveId)
         {
             case "activate_resonance_gate":
-                return "مکانیزم کریستالی را فعال کن";
+                return "Activate the crystal mechanism";
             case "reach_guardian_arena":
-                return "به میدان نگهبان برو";
+                return "Reach the Guardian arena";
             case "defeat_ironstone_guardian":
-                return "نگهبان سنگی را شکست بده";
+                return "Defeat the Ironstone Guardian";
             case "reach_ravine_exit":
-                return "به خروجی دره برس";
+                return "Reach the ravine exit";
             default:
                 return objectiveId.Replace('_', ' ');
         }
@@ -206,11 +206,11 @@ public sealed class QuestJournalController : MonoBehaviour
         switch (eventId)
         {
             case "level_01_echoing_ravine.event.mechanism_opened":
-                return "مکانیزم دره فعال شد";
+                return "The ravine mechanism was activated";
             case "level_01_echoing_ravine.event.guardian_defeated":
-                return "نگهبان دره شکست خورد";
+                return "The ravine Guardian was defeated";
             case "level_01_echoing_ravine.event.level_completed":
-                return "مرحله دره پژواک تکمیل شد";
+                return "Echoing Ravine was completed";
             default:
                 return eventId.Replace('_', ' ');
         }
