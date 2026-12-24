@@ -25,7 +25,7 @@ public sealed class QuestObjectiveMarkerController : MonoBehaviour
     private void Awake()
     {
         if (levelFlow == null)
-            levelFlow = FindFirstObjectByType<LevelFlowController>();
+            levelFlow = FindAnyObjectByType<LevelFlowController>();
 
         if (targetCamera == null)
             targetCamera = Camera.main;
