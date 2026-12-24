@@ -46,6 +46,8 @@ public sealed class AriaTargetLockHUD : MonoBehaviour
     {
         if (targetLock != null)
             targetLock.TargetChanged -= HandleTargetChanged;
+
+        SetVisible(false);
     }
 
     private void LateUpdate()
@@ -98,7 +100,7 @@ public sealed class AriaTargetLockHUD : MonoBehaviour
 
         if (distanceLabel != null)
         {
-            float distance = Vector3.Distance(transform.position, enemy.transform.position);
+            float distance = Vector3.Distance(targetLock.transform.position, enemy.transform.position);
             int distanceTenths = Mathf.RoundToInt(distance * 10f);
             if (distanceTenths != lastDisplayedDistanceTenths)
             {
