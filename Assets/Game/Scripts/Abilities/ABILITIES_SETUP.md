@@ -11,7 +11,12 @@ Assign AriaPlayerInput and AriaEnergy in the Inspector.
 ## Resonance gate
 Add ResonanceGate to a world object, assign its visual child to Gate Visual,
 and ensure its collider is on a layer included in Interactable Layers.
-The gate opens upward after a pulse reaches it.
+The gate opens upward after a pulse reaches it. Its configured persistent world flag
+must be saved successfully before the gate changes to the open state or raises
+the Opened event. If the save service is unavailable or the write fails, the
+gate remains closed and can be activated again after the save issue is resolved.
+When the gate is enabled after the initial save load, it also applies the current
+saved flag immediately.
 
 ## Reflective guard
 The controller exposes IsActive and DamageMultiplier. AriaHealth applies this
