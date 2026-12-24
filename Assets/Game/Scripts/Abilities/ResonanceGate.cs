@@ -35,7 +35,12 @@ public sealed class ResonanceGate : MonoBehaviour, ResonanceInteractable
             saveService = FindFirstObjectByType<LocalSaveService>();
 
         if (saveService != null)
+        {
             saveService.WorldStateLoaded += HandleWorldStateLoaded;
+            // Also apply the current snapshot when this object is enabled after
+            // the save service has already completed its initial load.
+            HandleWorldStateLoaded();
+        }
     }
 
     private void OnDisable()
