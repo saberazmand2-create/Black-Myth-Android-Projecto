@@ -53,6 +53,8 @@ public sealed class QuestObjectiveMarkerController : MonoBehaviour
             levelFlow.StateChanged -= HandleStateChanged;
             levelFlow.StateRestored -= HandleStateRestored;
         }
+
+        SetMarkerVisible(false);
     }
 
     private void LateUpdate()
