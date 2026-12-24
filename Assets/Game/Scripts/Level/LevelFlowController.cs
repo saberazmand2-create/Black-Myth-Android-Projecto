@@ -31,6 +31,12 @@ public sealed class LevelFlowController : MonoBehaviour
     private const string GuardianEventId = "level_01_echoing_ravine.event.guardian_defeated";
     private const string CompletionEventId = "level_01_echoing_ravine.event.level_completed";
 
+    [Header("Persistence retry")]
+    [SerializeField, Min(0.1f)] private float guardianDefeatSaveRetryInterval = 1f;
+
+    private bool guardianDefeatCommitPending;
+    private float nextGuardianDefeatSaveRetryTime;
+
     public StageState CurrentState { get; private set; } = StageState.Exploring;
     public event Action<StageState> StateChanged;
     public event Action<StageState> StateRestored;
@@ -75,6 +81,17 @@ public sealed class LevelFlowController : MonoBehaviour
 
         if (saveService != null)
             saveService.StoryStateLoaded -= HandleWorldStateLoaded;
+    }
+
+    private void Update()
+    {
+        if (!guardianDefeatCommitPending ||
+            Time.unscaledTime < nextGuardianDefeatSaveRetryTime)
+            return;
+
+        nextGuardianDefeatSaveRetryTime =
+            Time.unscaledTime + Mathf.Max(0.1f, guardianDefeatSaveRetryInterval);
+        TryCommitGuardianDefeat();
     }
 
     /// <summary>Called by the encounter trigger after the mechanism is activated.</summary>
@@ -185,23 +202,52 @@ public sealed class LevelFlowController : MonoBehaviour
 
     private void HandleGuardianDefeated()
     {
-        if (saveService != null && !string.IsNullOrWhiteSpace(guardianDefeatedFlagId) &&
-            !saveService.SetWorldFlag(guardianDefeatedFlagId, true))
+        guardianDefeatCommitPending = true;
+        nextGuardianDefeatSaveRetryTime = Time.unscaledTime;
+        TryCommitGuardianDefeat();
+    }
+
+    private bool TryCommitGuardianDefeat()
+    {
+        if (!guardianDefeatCommitPending)
+            return false;
+
+        if (CurrentState != StageState.GuardianEncounter ||
+            guardianHealth == null || !guardianHealth.IsDefeated)
         {
-            Debug.LogWarning("[LevelFlow] Guardian defeat could not be saved.", this);
+            guardianDefeatCommitPending = false;
+            return false;
         }
 
-        TryTransition(StageState.GuardianEncounter, StageState.GuardianDefeated);
+        if (!string.IsNullOrWhiteSpace(guardianDefeatedFlagId))
+        {
+            if (saveService == null)
+                saveService = FindAnyObjectByType<LocalSaveService>();
+
+            if (saveService == null ||
+                !saveService.SetWorldFlag(guardianDefeatedFlagId, true))
+            {
+                Debug.LogWarning("[LevelFlow] Guardian defeat is pending: its persistent flag could not be saved. A retry will be attempted.", this);
+                return false;
+            }
+        }
+
+        guardianDefeatCommitPending = false;
+        if (!TryTransition(StageState.GuardianEncounter, StageState.GuardianDefeated))
+            return false;
+
         MarkStoryEvent(GuardianEventId);
+        return true;
     }
 
     private void HandleGuardianRevived()
     {
-        // Only non-persistent encounter resets should revive the objective.
+        // Cancel a pending defeat commit if this was a non-persistent encounter reset.
         if (saveService != null && !string.IsNullOrWhiteSpace(guardianDefeatedFlagId) &&
             saveService.GetWorldFlag(guardianDefeatedFlagId))
             return;
 
+        guardianDefeatCommitPending = false;
         TryTransition(StageState.GuardianDefeated, StageState.GuardianEncounter);
     }
 
