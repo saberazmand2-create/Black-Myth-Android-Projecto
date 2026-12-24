@@ -28,7 +28,7 @@ public sealed class EnemyWorldPersistence : MonoBehaviour
             enemyHealth = GetComponent<EnemyHealth>();
 
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
 
         if (enemyHealth != null)
         {
@@ -88,7 +88,7 @@ public sealed class EnemyWorldPersistence : MonoBehaviour
             return;
 
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
 
         if (saveService == null || string.IsNullOrWhiteSpace(defeatedFlagId))
         {
