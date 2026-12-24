@@ -67,7 +67,7 @@ Install Unity Editor `6000.7.0f1` through Unity Hub on a supported desktop. Incl
 
 ### Gate 6: create the first scene
 
-Create `Assets/Game/Scenes/EchoingRavine.unity` in the Editor. Do not hand-author Unity scene YAML or invent GUIDs. Begin with a minimal graybox and wire systems incrementally, following `docs/ECHOING_RAVINE_SCENE_BLUEPRINT.md` and `docs/SCENE_COMPONENT_WIRING_MAP.md`.
+Create `Assets/Game/Scenes/L01_EchoingRavine.unity` in the Editor. Do not hand-author Unity scene YAML or invent GUIDs. Begin with a minimal graybox and wire systems incrementally, following `docs/ECHOING_RAVINE_SCENE_BLUEPRINT.md` and `docs/SCENE_COMPONENT_WIRING_MAP.md`.
 
 Recommended order:
 1. Ground, walls, lighting, and simple arena.
