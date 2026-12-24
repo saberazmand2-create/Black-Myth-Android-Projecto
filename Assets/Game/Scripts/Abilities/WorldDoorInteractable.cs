@@ -30,7 +30,7 @@ public sealed class WorldDoorInteractable : MonoBehaviour, IPlayerInteractable
         targetLocalPosition = closedLocalPosition;
 
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
     }
 
     private void OnEnable()
