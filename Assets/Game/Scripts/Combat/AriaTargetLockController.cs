@@ -26,6 +26,13 @@ public sealed class AriaTargetLockController : MonoBehaviour
 
     private void Awake()
     {
+        ResolveCameraReferences();
+    }
+
+    private void ResolveCameraReferences()
+    {
+        // Camera.main may not exist yet during Awake if the gameplay camera is
+        // enabled or tagged later. Retry when a lock/switch action is requested.
         if (gameplayCamera == null)
             gameplayCamera = Camera.main;
 
@@ -53,8 +60,7 @@ public sealed class AriaTargetLockController : MonoBehaviour
             return;
         }
 
-        if (gameplayCamera == null)
-            gameplayCamera = Camera.main;
+        ResolveCameraReferences();
         if (gameplayCamera == null)
             return;
 
@@ -95,6 +101,7 @@ public sealed class AriaTargetLockController : MonoBehaviour
 
     private void SwitchTarget(float side)
     {
+        ResolveCameraReferences();
         if (!HasTarget || gameplayCamera == null)
             return;
 
