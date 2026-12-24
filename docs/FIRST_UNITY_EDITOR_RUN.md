@@ -67,7 +67,7 @@ If a compile error occurs, capture the complete first error including file path 
 
 ## F. First scene and component wiring order
 
-Create the first scene at `Assets/Game/Scenes/EchoingRavine.unity`.
+Create the first scene at `Assets/Game/Scenes/L01_EchoingRavine.unity`.
 
 Suggested order:
 1. Ground, walls, lighting, and a simple test arena.
