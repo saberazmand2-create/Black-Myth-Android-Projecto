@@ -126,6 +126,16 @@ No Unity compilation, Play Mode, or Android device test has been performed for S
 No Unity compilation, Play Mode, save-file migration test, or Android device test has been performed for Stage 72.
 
 
+## هماهنگی ذخیره شکست باس (مرحله ۱۰۱)
+
+- برای نگهبان اصلی، مقدار `EnemyWorldPersistence.Defeated Flag Id` را دقیقاً برابر `level_01_echoing_ravine.guardian_defeated` قرار دهید؛ همین مقدار باید در `LevelFlowController.Guardian Defeated Flag Id` باشد.
+- در صورت شکست ذخیره‌سازی اولیه، کنترلر جریان مرحله تا ذخیره موفق پرچم شکست نگهبان، انتقال هدف را متوقف و با فاصله قابل تنظیم دوباره تلاش می‌کند.
+- اگر نگهبان قبل از ذخیره موفق Revive شود، تلاش معلق برای ثبت شکست لغو می‌شود.
+- `BossEncounterPersistence` وضعیت سلامت/Poise/Phase مبارزه ناتمام را نگه می‌دارد؛ پس از ثبت پرچم شکست، وضعیت نهایی شکست بر Snapshot مبارزه مقدم است.
+- برای هر دشمن عادی، شناسه پرچم یکتا و مستقل تعیین کنید؛ شناسه نگهبان را برای دشمن دیگری تکرار نکنید.
+
+این تغییرات هنوز در Unity Editor یا دستگاه Android آزمایش نشده‌اند.
+
 ## Resumable boss encounter (Stage 73)
 
 - Add `BossEncounterPersistence` to the Guardian root alongside `EnemyHealth`, `BossPoiseController` and `BossPhaseController`.
