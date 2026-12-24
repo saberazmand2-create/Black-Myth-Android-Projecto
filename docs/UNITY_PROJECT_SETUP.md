@@ -22,18 +22,18 @@ Unity Editor is not supported as a normal Android-phone editor. A phone can revi
 ## Package manifest policy
 
 - `Packages/manifest.json` currently contains an empty dependencies object intentionally.
-- Unity UI (uGUI, `com.unity.ugui`) is an Editor-matched Core Package. Do not guess or hard-code a package version in the manifest.
-- During the first Editor opening, verify in Package Manager that `com.unity.ugui` is available to the project. If it is not available, use Package Manager's compatible version for Editor 6000.7.0f1 and record the resolved version in the project.
-- URP is not yet pinned. Add it through Package Manager only after checking the released version offered as compatible with this Editor; then commit the resulting manifest and lock-file changes produced by Unity.
+- Unity UI (uGUI, `com.unity.ugui`) is required by existing `UnityEngine.UI` references. Resolve it through Package Manager before treating the first compile result as a meaningful code baseline.
+- Do not guess or hard-code a package version in the manifest. Use the released version offered as compatible with Editor 6000.7.0f1, then retain Unity's generated manifest and lock-file changes.
+- URP is not yet pinned. Add it through Package Manager only after recording the first compile baseline; then commit the resulting manifest and lock-file changes produced by Unity.
 
 ## First Editor opening checklist
 
 1. Clone or download the repository on a supported desktop.
 2. Open the repository root as the Unity project using Editor **6000.7.0f1**.
-3. Allow Package Manager to resolve `Packages/manifest.json`.
-4. Verify uGUI is available because existing UI scripts use `UnityEngine.UI`.
-5. Wait for asset import to finish and inspect the Console.
-6. Confirm the existing C# scripts compile before adding new packages or changing code.
+3. Allow initial import to finish.
+4. Resolve the required Editor-compatible uGUI package (`com.unity.ugui`) through Package Manager because runtime scripts use `UnityEngine.UI`.
+5. Wait for package resolution and script recompilation, then inspect the Console and record the first complete errors.
+6. Establish a clean compile baseline before adding optional rendering packages.
 7. Add the matching URP package through Package Manager only after confirming the compatible released version. Then create and assign the URP pipeline assets in the Editor.
 8. Create the first scene under `Assets/Game/Scenes/`; do not hand-author Unity scene YAML.
 9. Confirm Android Build Support, SDK/NDK and OpenJDK are installed; switch the active build platform to Android.
