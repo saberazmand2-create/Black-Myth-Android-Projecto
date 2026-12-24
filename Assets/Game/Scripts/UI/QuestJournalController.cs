@@ -19,10 +19,10 @@ public sealed class QuestJournalController : MonoBehaviour
     private void Awake()
     {
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
 
         if (levelFlow == null)
-            levelFlow = FindFirstObjectByType<LevelFlowController>();
+            levelFlow = FindAnyObjectByType<LevelFlowController>();
     }
 
     private void OnEnable()
