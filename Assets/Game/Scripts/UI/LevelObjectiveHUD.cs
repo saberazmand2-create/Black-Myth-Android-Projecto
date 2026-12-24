@@ -18,7 +18,7 @@ public sealed class LevelObjectiveHUD : MonoBehaviour
     private void Awake()
     {
         if (levelFlow == null)
-            levelFlow = FindFirstObjectByType<LevelFlowController>();
+            levelFlow = FindAnyObjectByType<LevelFlowController>();
     }
 
     private void OnEnable()
