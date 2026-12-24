@@ -54,6 +54,10 @@ Unity Editor is not supported as a normal Android-phone editor. A phone can revi
 
 Commit source assets and their `.meta` files. Do not commit generated `Library`, `Temp`, `Obj`, local build output, or user-specific Editor settings. The root `.gitignore` covers the common generated folders.
 
+## Runtime language requirement
+
+English is the only in-game language in the current release scope. All player-facing runtime strings must be English. Persian may be used in project documentation and development notes only. Review UI scripts and interactable prompt text during the first Editor audit; this document does not certify that every runtime string has already been scanned.
+
 ## Current limitations
 
 The repository currently contains scripts and documentation but no Unity scenes, prefabs, generated ScriptableObject assets, or imported production art. This setup document does not create those assets, a URP asset, an Android build profile, an APK, or a device test. Unity Editor must generate and validate them.
