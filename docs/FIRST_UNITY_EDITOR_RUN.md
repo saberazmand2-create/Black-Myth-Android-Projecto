@@ -56,8 +56,8 @@ IL2CPP and ARM64 are the intended Android release configuration. Confirm the set
 Before building a scene:
 - Wait for script compilation to finish.
 - Confirm the Console contains no red compile errors.
-- Check that all **45 existing C# scripts** are imported.
-- Confirm Unity generated a .meta file for each imported asset.
+- Check that all **57 currently tracked C# scripts** are imported (recount the repository at the time of import in case this number has changed).
+- Confirm Unity generated a `.meta` file for each imported asset. The repository currently has no tracked `.meta` files, so do not assume scene, prefab, or asset metadata already exists.
 - Do not rename or move scripts in the Project window during this first pass.
 - Do not create assembly definition files yet; keep the initial project on Unity's default assembly compilation until dependencies are understood.
 
@@ -94,6 +94,14 @@ The first test is a minimal development build, not a content-complete game:
 - No repeated Console errors occur during the test.
 
 Record device model, Android version, build configuration, frame-rate observations, and any reproducible issue. Do not optimize from guessed performance numbers.
+
+## Language rule for runtime UI
+
+The only supported in-game language is **English**. All runtime UI labels, mission names, objective text, notifications, interaction prompts, and player-facing messages must be English. Persian is allowed in development documentation, but must not appear in text rendered to players. Audit runtime strings when opening the project; do not assume every UI script has already been checked.
+
+## Repository baseline
+
+At the Stage 80 audit, the repository had 57 C# scripts and no tracked Unity scenes (`.unity`), prefabs (`.prefab`), ScriptableObject assets (`.asset`), or `.meta` files. The first scene and its UI hierarchy therefore still need to be created in Unity Editor. These counts can change as development continues.
 
 ## Current status
 
