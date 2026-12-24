@@ -22,10 +22,10 @@ public sealed class CrystalEnergyPickup : MonoBehaviour, IPlayerInteractable
     private void Awake()
     {
         if (energyTarget == null)
-            energyTarget = FindFirstObjectByType<AriaEnergy>();
+            energyTarget = FindAnyObjectByType<AriaEnergy>();
 
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
     }
 
     private void OnEnable()
