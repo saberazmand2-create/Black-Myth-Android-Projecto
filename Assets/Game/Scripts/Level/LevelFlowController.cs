@@ -203,7 +203,8 @@ public sealed class LevelFlowController : MonoBehaviour
     private void HandleGuardianDefeated()
     {
         guardianDefeatCommitPending = true;
-        nextGuardianDefeatSaveRetryTime = Time.unscaledTime;
+        nextGuardianDefeatSaveRetryTime =
+            Time.unscaledTime + Mathf.Max(0.1f, guardianDefeatSaveRetryInterval);
         TryCommitGuardianDefeat();
     }
 
