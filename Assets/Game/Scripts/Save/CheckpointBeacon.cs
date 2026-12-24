@@ -25,7 +25,7 @@ public sealed class CheckpointBeacon : MonoBehaviour
         if (spawnPoint == null)
             spawnPoint = transform;
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
     }
 
     private void OnTriggerEnter(Collider other)
