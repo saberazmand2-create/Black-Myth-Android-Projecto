@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Globalization;
 using UnityEngine;
 
 /// <summary>
@@ -31,7 +32,7 @@ public sealed class LocalSaveService : MonoBehaviour
     private WorldProgressData worldProgress = new WorldProgressData();
     private BossEncounterSaveData bossEncounters = new BossEncounterSaveData();
     private StoryProgressData storyProgress = new StoryProgressData();
-    private bool lastReadUsedBackup;
+    private bool lastReadUsedRecoverySource;
 
     public bool HasValidSave { get; private set; }
     public string CurrentCheckpointId { get; private set; } = "ravine_start";
@@ -637,8 +638,8 @@ public sealed class LocalSaveService : MonoBehaviour
             {
                 // Preserve an existing valid backup if the main file is corrupt.
                 // SaveCheckpoint can call WriteSave without reading the old save first,
-                // so lastReadUsedBackup alone is not sufficient to protect the backup.
-                if (!lastReadUsedBackup)
+                // so lastReadUsedRecoverySource alone is not sufficient to protect the backup.
+                if (!lastReadUsedRecoverySource)
                 {
                     bool mainSaveIsValid = TryRead(SavePath) != null;
                     bool backupSaveIsValid = File.Exists(BackupPath) &&
@@ -654,7 +655,7 @@ public sealed class LocalSaveService : MonoBehaviour
             }
 
             File.Move(temporaryPath, SavePath);
-            lastReadUsedBackup = false;
+            lastReadUsedRecoverySource = false;
             return true;
         }
         catch (Exception exception)
@@ -667,19 +668,75 @@ public sealed class LocalSaveService : MonoBehaviour
 
     private GameSaveData ReadSaveWithBackup()
     {
-        lastReadUsedBackup = false;
-        GameSaveData data = TryRead(SavePath);
-        if (data != null)
-            return data;
+        lastReadUsedRecoverySource = false;
 
-        data = TryRead(BackupPath);
-        if (data != null)
+        // A valid main file is the committed save and always has first priority.
+        GameSaveData mainData = TryRead(SavePath);
+        if (mainData != null)
+            return mainData;
+
+        // If main is missing/corrupt, consider both recovery candidates. A validated
+        // temporary file may represent a completed write interrupted before promotion.
+        GameSaveData temporaryData = TryRead(SavePath + ".tmp");
+        GameSaveData backupData = TryRead(BackupPath);
+
+        if (temporaryData == null && backupData == null)
+            return null;
+
+        bool useTemporary = temporaryData != null && backupData == null;
+        if (temporaryData != null && backupData != null)
         {
-            lastReadUsedBackup = true;
-            Debug.LogWarning("LocalSaveService: Main save was invalid; loaded backup.", this);
+            DateTime temporaryTime;
+            DateTime backupTime;
+            bool temporaryHasTime = TryGetSaveTimestamp(temporaryData, out temporaryTime);
+            bool backupHasTime = TryGetSaveTimestamp(backupData, out backupTime);
+
+            // Prefer the newer timestamp when both candidates have usable timestamps.
+            // If timestamps are equal or either is missing/invalid, prefer the backup:
+            // it is the previously committed recovery point.
+            if (temporaryHasTime && backupHasTime)
+                useTemporary = temporaryTime > backupTime;
+            else if (temporaryHasTime != backupHasTime)
+                useTemporary = temporaryHasTime;
         }
 
-        return data;
+        lastReadUsedRecoverySource = true;
+        if (useTemporary)
+        {
+            Debug.LogWarning("LocalSaveService: Main save was unavailable; recovered the validated temporary save.", this);
+            TryPromoteTemporarySave();
+            return temporaryData;
+        }
+
+        Debug.LogWarning("LocalSaveService: Main save was unavailable; loaded the backup save.", this);
+        return backupData;
+    }
+
+    private static bool TryGetSaveTimestamp(GameSaveData data, out DateTime timestamp)
+    {
+        timestamp = DateTime.MinValue;
+        return data != null && !string.IsNullOrWhiteSpace(data.savedAtUtc) &&
+            DateTime.TryParse(data.savedAtUtc, CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind, out timestamp);
+    }
+
+    private void TryPromoteTemporarySave()
+    {
+        string temporaryPath = SavePath + ".tmp";
+        try
+        {
+            // Copy rather than delete-then-move: if promotion is interrupted, the
+            // validated temporary candidate and the backup remain available.
+            File.Copy(temporaryPath, SavePath, true);
+            TryDeleteTemporaryFile(temporaryPath);
+        }
+        catch (Exception exception)
+        {
+            // The caller can still use the already parsed in-memory candidate.
+            // Keep the temporary file for another recovery attempt on next launch.
+            Debug.LogWarning("LocalSaveService: Recovered temporary save could not be promoted; the temporary file was retained. " +
+                exception.Message, this);
+        }
     }
 
     private GameSaveData TryRead(string path)
