@@ -180,22 +180,22 @@ public sealed class QuestNotificationController : MonoBehaviour
     {
         if (previous == LevelFlowController.StageState.Exploring &&
             current == LevelFlowController.StageState.MechanismActivated)
-            return "هدف جدید: به میدان نگهبان برو";
+            return "New objective: Reach the Guardian arena";
 
         if (previous == LevelFlowController.StageState.MechanismActivated &&
             current == LevelFlowController.StageState.GuardianEncounter)
-            return "رویارویی آغاز شد: نگهبان سنگی";
+            return "Encounter started: Ironstone Guardian";
 
         if (previous == LevelFlowController.StageState.GuardianEncounter &&
             current == LevelFlowController.StageState.GuardianDefeated)
-            return "نگهبان شکست خورد؛ به خروجی دره برس";
+            return "Guardian defeated — reach the ravine exit";
 
         if (previous == LevelFlowController.StageState.GuardianDefeated &&
             current == LevelFlowController.StageState.GuardianEncounter)
-            return "نگهبان دوباره به میدان بازگشت";
+            return "The Guardian has returned to the arena";
 
         if (current == LevelFlowController.StageState.LevelCompleted)
-            return "مأموریت تکمیل شد";
+            return "Mission completed";
 
         return string.Empty;
     }
