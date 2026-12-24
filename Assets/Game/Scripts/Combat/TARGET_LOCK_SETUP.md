@@ -30,7 +30,7 @@ Adds tap-to-lock targeting for enemies, camera tracking while locked, target rel
 - A target is considered invalid while its GameObject is inactive, even if its component reference still exists.
 - `AriaCameraController` independently drops a lock target whose GameObject becomes inactive or is destroyed. This prevents the camera from continuing to orbit around a defeated boss.
 - If the boss is restored by the checkpoint respawn flow, it is not automatically re-locked. The player can lock it again with the normal UI action.
-- The target-lock controller tries to find `AriaCameraController` on the assigned gameplay Camera when its Camera Controller field is left empty. Explicit Inspector assignment is still recommended when the camera controller lives on another object.
+- The target-lock controller retries resolving `Camera.main` and its `AriaCameraController` when a lock or target-switch action occurs, so a gameplay camera enabled/tagged after `Awake` can still be found. Explicit Inspector assignment is still recommended when the camera controller lives on another object.
 
 ## Verification checklist (requires Unity Editor)
 
