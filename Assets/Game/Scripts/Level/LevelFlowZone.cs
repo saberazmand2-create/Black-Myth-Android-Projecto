@@ -28,7 +28,7 @@ public sealed class LevelFlowZone : MonoBehaviour
     private void Awake()
     {
         if (levelFlow == null)
-            levelFlow = FindFirstObjectByType<LevelFlowController>();
+            levelFlow = FindAnyObjectByType<LevelFlowController>();
     }
 
     private void OnTriggerEnter(Collider other)
