@@ -12,6 +12,7 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
     [SerializeField] private AriaPlayerMotor playerMotor;
     [SerializeField] private AriaPlayerInput playerInput;
     [SerializeField] private AriaCombatController playerCombat;
+    [SerializeField] private AriaTargetLockController playerTargetLock;
 
     [Header("Respawn")]
     [SerializeField] private LocalSaveService saveService;
@@ -31,6 +32,7 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
         if (playerMotor == null) playerMotor = GetComponent<AriaPlayerMotor>();
         if (playerInput == null) playerInput = GetComponent<AriaPlayerInput>();
         if (playerCombat == null) playerCombat = GetComponent<AriaCombatController>();
+        if (playerTargetLock == null) playerTargetLock = GetComponent<AriaTargetLockController>();
         if (saveService == null) saveService = FindFirstObjectByType<LocalSaveService>();
     }
 
@@ -55,6 +57,8 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
         if (playerMotor != null) playerMotor.enabled = false;
         if (playerInput != null) playerInput.SetInputEnabled(false);
         if (playerCombat != null) playerCombat.CancelCurrentAttack();
+        // Do not carry an enemy lock or camera tracking state through player defeat.
+        if (playerTargetLock != null) playerTargetLock.ClearTarget();
         StartCoroutine(RespawnRoutine());
     }
 
