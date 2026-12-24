@@ -64,14 +64,24 @@ public sealed class ResonanceGate : MonoBehaviour, ResonanceInteractable
         if (isOpen)
             return;
 
-        isOpen = true;
-
-        if (saveService != null && !string.IsNullOrWhiteSpace(persistentFlagId) &&
-            !saveService.SetWorldFlag(persistentFlagId, true))
+        // A configured persistent gate must commit its world flag before
+        // changing runtime state or notifying the level-flow controller.
+        if (!string.IsNullOrWhiteSpace(persistentFlagId))
         {
-            Debug.LogWarning("ResonanceGate: Gate opened in memory but its world state could not be saved.", this);
+            if (saveService == null)
+            {
+                Debug.LogWarning("ResonanceGate: Gate was not opened because its save service is unavailable.", this);
+                return;
+            }
+
+            if (!saveService.SetWorldFlag(persistentFlagId, true))
+            {
+                Debug.LogWarning("ResonanceGate: Gate was not opened because its world state could not be saved.", this);
+                return;
+            }
         }
 
+        isOpen = true;
         Opened?.Invoke();
     }
 }
