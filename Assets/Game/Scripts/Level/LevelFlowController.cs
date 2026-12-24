@@ -35,6 +35,7 @@ public sealed class LevelFlowController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float guardianDefeatSaveRetryInterval = 1f;
 
     private bool guardianDefeatCommitPending;
+    private bool guardianDefeatSaveWarningShown;
     private float nextGuardianDefeatSaveRetryTime;
 
     public StageState CurrentState { get; private set; } = StageState.Exploring;
@@ -228,12 +229,17 @@ public sealed class LevelFlowController : MonoBehaviour
             if (saveService == null ||
                 !saveService.SetWorldFlag(guardianDefeatedFlagId, true))
             {
-                Debug.LogWarning("[LevelFlow] Guardian defeat is pending: its persistent flag could not be saved. A retry will be attempted.", this);
+                if (!guardianDefeatSaveWarningShown)
+                {
+                    guardianDefeatSaveWarningShown = true;
+                    Debug.LogWarning("[LevelFlow] Guardian defeat is pending: its persistent flag could not be saved. A retry will be attempted.", this);
+                }
                 return false;
             }
         }
 
         guardianDefeatCommitPending = false;
+        guardianDefeatSaveWarningShown = false;
         if (!TryTransition(StageState.GuardianEncounter, StageState.GuardianDefeated))
             return false;
 
@@ -249,6 +255,7 @@ public sealed class LevelFlowController : MonoBehaviour
             return;
 
         guardianDefeatCommitPending = false;
+        guardianDefeatSaveWarningShown = false;
         TryTransition(StageState.GuardianDefeated, StageState.GuardianEncounter);
     }
 
