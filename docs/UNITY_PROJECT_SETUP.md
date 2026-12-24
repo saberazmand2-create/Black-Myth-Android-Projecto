@@ -35,7 +35,7 @@ Unity Editor is not supported as a normal Android-phone editor. A phone can revi
 5. Wait for package resolution and script recompilation, then inspect the Console and record the first complete errors.
 6. Establish a clean compile baseline before adding optional rendering packages.
 7. Add the matching URP package through Package Manager only after confirming the compatible released version. Then create and assign the URP pipeline assets in the Editor.
-8. Create the first scene under `Assets/Game/Scenes/`; do not hand-author Unity scene YAML.
+8. Create the first scene as `Assets/Game/Scenes/L01_EchoingRavine.unity`; do not hand-author Unity scene YAML.
 9. Confirm Android Build Support, SDK/NDK and OpenJDK are installed; switch the active build platform to Android.
 10. Set the application identifier only after the project owner chooses a permanent studio/domain identifier.
 11. Configure landscape orientation, IL2CPP, and ARM64 in Player Settings, then validate on a real Android device.
