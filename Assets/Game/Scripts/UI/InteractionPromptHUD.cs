@@ -43,6 +43,9 @@ public sealed class InteractionPromptHUD : MonoBehaviour
     {
         if (interactionController != null)
             interactionController.PromptChanged -= HandlePromptChanged;
+
+        // The HUD may be disabled independently of its Canvas roots.
+        HandlePromptChanged(string.Empty);
     }
 
     /// <summary>Connect the mobile UI Button OnClick event to this method.</summary>
