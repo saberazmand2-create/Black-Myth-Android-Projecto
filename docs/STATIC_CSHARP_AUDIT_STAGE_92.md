@@ -56,7 +56,7 @@ These checks support source-level consistency only; they do not prove runtime or
 
 ## Verification status
 
-- Report file: pending GitHub write verification at time of drafting.
+- Report file: committed and re-fetched from GitHub; content verified.
 - Unity import: not performed.
 - C# compilation: not performed.
 - Play Mode: not performed.
