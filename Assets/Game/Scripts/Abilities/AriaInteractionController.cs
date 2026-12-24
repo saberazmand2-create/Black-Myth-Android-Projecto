@@ -19,11 +19,12 @@ public sealed class AriaInteractionController : MonoBehaviour
     // Reused for every collider query; avoids allocating a new component array per candidate.
     private readonly List<MonoBehaviour> parentBehaviours = new List<MonoBehaviour>(8);
     private IPlayerInteractable currentTarget;
+    private string currentPrompt = string.Empty;
     private float refreshTimer;
     private bool bufferFullWarningShown;
 
     public event Action<string> PromptChanged;
-    public string CurrentPrompt => currentTarget == null ? string.Empty : currentTarget.InteractionPrompt;
+    public string CurrentPrompt => currentPrompt;
 
     private void Awake()
     {
@@ -98,18 +99,22 @@ public sealed class AriaInteractionController : MonoBehaviour
             }
         }
 
-        if (currentTarget != bestTarget)
+        string nextPrompt = bestTarget == null ? string.Empty : bestTarget.InteractionPrompt;
+        if (currentTarget != bestTarget ||
+            !string.Equals(currentPrompt, nextPrompt, StringComparison.Ordinal))
         {
             currentTarget = bestTarget;
-            PromptChanged?.Invoke(currentTarget == null ? string.Empty : currentTarget.InteractionPrompt);
+            currentPrompt = nextPrompt;
+            PromptChanged?.Invoke(currentPrompt);
         }
     }
 
     private void OnDisable()
     {
-        if (currentTarget != null)
+        if (currentTarget != null || !string.IsNullOrEmpty(currentPrompt))
         {
             currentTarget = null;
+            currentPrompt = string.Empty;
             PromptChanged?.Invoke(string.Empty);
         }
     }
