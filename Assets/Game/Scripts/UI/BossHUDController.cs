@@ -49,8 +49,8 @@ public sealed class BossHUDController : MonoBehaviour
         if (specialAttackAlertText != null)
         {
             int seconds = Mathf.CeilToInt(warningTimeRemaining);
-            string attackLabel = normalAttackWarning ? "ضربه معمولی" : GetAttackLabel(activeAttackType);
-            specialAttackAlertText.text = attackLabel + " ـ آماده‌باش: " + seconds;
+            string attackLabel = normalAttackWarning ? "Normal Attack" : GetAttackLabel(activeAttackType);
+            specialAttackAlertText.text = attackLabel + " — Prepare: " + seconds;
         }
 
         if (warningTimeRemaining <= 0f)
@@ -140,7 +140,7 @@ public sealed class BossHUDController : MonoBehaviour
             specialAttackAlertRoot.SetActive(true);
 
         if (specialAttackAlertText != null)
-            specialAttackAlertText.text = "ضربه معمولی ـ آماده‌باش: " + Mathf.CeilToInt(warningTimeRemaining);
+            specialAttackAlertText.text = "Normal Attack — Prepare: " + Mathf.CeilToInt(warningTimeRemaining);
     }
 
     private void HandleNormalAttackFinished()
@@ -175,20 +175,20 @@ public sealed class BossHUDController : MonoBehaviour
             return;
 
         specialAttackAlertText.text = GetAttackLabel(activeAttackType) +
-            " ـ آماده‌باش: " + Mathf.CeilToInt(warningTimeRemaining);
+            " — Prepare: " + Mathf.CeilToInt(warningTimeRemaining);
     }
 
     private static string GetAttackLabel(BossSpecialAttackType attackType)
     {
         return attackType == BossSpecialAttackType.GroundSlam
-            ? "ضربه زمینی"
-            : "ضربه سنگین";
+            ? "Ground Slam"
+            : "Heavy Strike";
     }
 
     private void SetPhaseLabel(int phase)
     {
         if (phaseText != null)
-            phaseText.text = "فاز " + Mathf.Clamp(phase, 1, 3);
+            phaseText.text = "Phase " + Mathf.Clamp(phase, 1, 3);
     }
 
     private static void SetNormalizedSlider(Slider slider, float current, float maximum)
