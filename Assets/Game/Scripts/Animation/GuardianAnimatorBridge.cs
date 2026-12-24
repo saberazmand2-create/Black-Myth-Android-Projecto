@@ -48,9 +48,10 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
         if (guardianAI != null)
         {
             guardianAI.AttackTelegraphed += HandleAttackTelegraphed;
+            guardianAI.AttackCancelled += HandleAttackCancelled;
             guardianAI.SpecialAttackTelegraphed += HandleSpecialAttackTelegraphed;
             guardianAI.SpecialAttackResolved += HandleSpecialAttackResolved;
-            guardianAI.SpecialAttackCancelled += HandleSpecialAttackResolved;
+            guardianAI.SpecialAttackCancelled += HandleSpecialAttackCancelled;
         }
     }
 
@@ -65,9 +66,10 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
         if (guardianAI != null)
         {
             guardianAI.AttackTelegraphed -= HandleAttackTelegraphed;
+            guardianAI.AttackCancelled -= HandleAttackCancelled;
             guardianAI.SpecialAttackTelegraphed -= HandleSpecialAttackTelegraphed;
             guardianAI.SpecialAttackResolved -= HandleSpecialAttackResolved;
-            guardianAI.SpecialAttackCancelled -= HandleSpecialAttackResolved;
+            guardianAI.SpecialAttackCancelled -= HandleSpecialAttackCancelled;
         }
     }
 
@@ -94,6 +96,12 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
             animator.SetTrigger(AttackTelegraph);
     }
 
+    private void HandleAttackCancelled()
+    {
+        if (animator != null && animator.isActiveAndEnabled)
+            animator.ResetTrigger(AttackTelegraph);
+    }
+
     private void HandleSpecialAttackTelegraphed(
         BossSpecialAttackType attackType, float radius, float telegraphSeconds)
     {
@@ -108,6 +116,15 @@ public sealed class GuardianAnimatorBridge : MonoBehaviour
     {
         if (animator != null && animator.isActiveAndEnabled)
             animator.SetInteger(SpecialAttackType, 0);
+    }
+
+    private void HandleSpecialAttackCancelled(BossSpecialAttackType attackType)
+    {
+        if (animator == null || !animator.isActiveAndEnabled)
+            return;
+
+        animator.ResetTrigger(SpecialAttackTelegraph);
+        animator.SetInteger(SpecialAttackType, 0);
     }
 
     private void HandleHitReceived(float damage)
