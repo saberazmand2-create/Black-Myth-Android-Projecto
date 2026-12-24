@@ -33,7 +33,7 @@ public sealed class AriaDeathRespawnController : MonoBehaviour
         if (playerInput == null) playerInput = GetComponent<AriaPlayerInput>();
         if (playerCombat == null) playerCombat = GetComponent<AriaCombatController>();
         if (playerTargetLock == null) playerTargetLock = GetComponent<AriaTargetLockController>();
-        if (saveService == null) saveService = FindFirstObjectByType<LocalSaveService>();
+        if (saveService == null) saveService = FindAnyObjectByType<LocalSaveService>();
     }
 
     private void OnEnable()
