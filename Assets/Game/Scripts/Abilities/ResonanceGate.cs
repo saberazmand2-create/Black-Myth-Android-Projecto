@@ -32,7 +32,7 @@ public sealed class ResonanceGate : MonoBehaviour, ResonanceInteractable
     private void OnEnable()
     {
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
 
         if (saveService != null)
         {
