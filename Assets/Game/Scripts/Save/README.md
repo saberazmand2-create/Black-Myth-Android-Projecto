@@ -57,6 +57,14 @@ gameplay integration and device testing.
 - If the main file is valid, it remains the source for the next backup as before.
 - This protects the last known-good backup during this failure case. It does not make the file replacement fully atomic on every platform; Unity Editor and Android testing are still required.
 
+## Temporary-save recovery (Stage 104)
+
+- Startup still gives priority to a valid main save. If the main file is missing or invalid, the service validates both `aria_save.json.tmp` and `aria_save.json.bak`.
+- If only one recovery candidate is valid, it is selected. If both are valid and both timestamps parse, the newer `savedAtUtc` wins. If timestamps tie or either timestamp is missing/invalid, the backup wins as the conservative previously committed copy.
+- When the temporary candidate wins, the service attempts to copy it to the main path without deleting the temporary file first. The backup is left untouched. If promotion fails, the parsed temporary data is still used in memory and the temporary file is retained for another startup attempt.
+- A recovery-source flag prevents the next successful save from copying a corrupt main file over a valid backup. A successful new save clears that flag.
+- This is best-effort recovery, not a fully atomic filesystem transaction. A process interruption during copy/promotion, storage failure, and platform-specific file semantics still require fault-injection and Android device tests.
+
 ## Persistent world progress (Stage 70)
 
 - GameSaveData schema 3 adds WorldProgressData without removing checkpoint, resource or inventory fields.
@@ -106,7 +114,7 @@ gameplay integration and device testing.
 
 ## Quest journal UI (Stage 75)
 
-- `QuestJournalController.cs` reads mission and handled-story-event snapshots from LocalSaveService and renders a Persian journal into a standard Unity UI Text component.
+- `QuestJournalController.cs` reads mission and handled-story-event snapshots from LocalSaveService and renders an English journal into a standard Unity UI Text component.
 - The UI refreshes after story data loads, mission/story progress is saved, and LevelFlowController changes state.
 - Public `ToggleJournal`, `ShowJournal`, `HideJournal` and `RefreshJournal` methods can be connected to Unity Buttons or called by other UI code.
 - The controller must live on an active GameObject outside the optional journal panel. Otherwise hiding the panel would also disable the controller that reopens it.
