@@ -145,6 +145,7 @@ public sealed class AriaTargetLockController : MonoBehaviour
         if (!IsValid(enemy) || currentTarget == enemy)
             return;
 
+        ResolveCameraReferences();
         UnsubscribeFromCurrentTarget();
         currentTarget = enemy;
         currentTarget.Defeated += HandleCurrentTargetDefeated;
