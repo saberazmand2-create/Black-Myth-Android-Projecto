@@ -49,8 +49,11 @@ public sealed class BossEncounterPersistence : MonoBehaviour
 
         if (bossPoise != null)
         {
+            bossPoise.PoiseChanged -= HandlePoiseChanged;
+            bossPoise.PoiseChanged -= HandlePoiseChanged;
             bossPoise.PoiseBroken -= HandlePoiseStateChanged;
             bossPoise.PoiseRecovered -= HandlePoiseStateChanged;
+            bossPoise.PoiseChanged += HandlePoiseChanged;
             bossPoise.PoiseBroken += HandlePoiseStateChanged;
             bossPoise.PoiseRecovered += HandlePoiseStateChanged;
         }
@@ -118,6 +121,12 @@ public sealed class BossEncounterPersistence : MonoBehaviour
     private void HandleHealthChanged(float currentHealth, float maximumHealth)
     {
         if (!isApplyingSnapshot && !enemyHealth.IsDefeated)
+            SaveSnapshot();
+    }
+
+    private void HandlePoiseChanged(float currentPoise, float maximumPoise)
+    {
+        if (!isApplyingSnapshot && enemyHealth != null && !enemyHealth.IsDefeated)
             SaveSnapshot();
     }
 
