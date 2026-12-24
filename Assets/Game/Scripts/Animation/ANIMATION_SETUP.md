@@ -49,7 +49,8 @@ Suggested transitions:
 - Priority order: IsDefeated, then IsStaggered / IsPoiseBroken, then HitHeavy, then Hit. Stagger and poise-break must not be interrupted by ordinary hit reactions.
 - Enter the Stagger state while IsStaggered is true. This should interrupt movement and attack, then return to the state selected by the AI when the bool becomes false.
 - Give IsDefeated the highest priority, followed by IsStaggered; defeat must override hit and stagger reactions.
-- When SpecialAttackTelegraph is triggered, route to a readable anticipation pose/animation based on SpecialAttackType. Return to the appropriate state after the special attack resolves.
+- When SpecialAttackTelegraph is triggered, route to a readable anticipation pose/animation based on SpecialAttackType. Return to the appropriate state after the special attack resolves. If the AI cancels the windup (for example, due to stagger/parry), the bridge resets the pending trigger and clears SpecialAttackType so a stale telegraph does not play afterward.
+- When the AI cancels a normal attack windup, the bridge resets the pending AttackTelegraph trigger. Verify the Animator transitions return cleanly to the current AI state.
 - The AI emits SpecialAttackTelegraphed with attack type, effect radius, and warning duration; use these values for a future ground warning decal/ring and animation timing. The bridge currently triggers Animator parameters only; it does not create a visible ground marker.
 
 ## Placement
