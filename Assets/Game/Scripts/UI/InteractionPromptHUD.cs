@@ -19,10 +19,10 @@ public sealed class InteractionPromptHUD : MonoBehaviour
     private void Awake()
     {
         if (interactionController == null)
-            interactionController = FindFirstObjectByType<AriaInteractionController>();
+            interactionController = FindAnyObjectByType<AriaInteractionController>();
 
         if (playerInput == null)
-            playerInput = FindFirstObjectByType<AriaPlayerInput>();
+            playerInput = FindAnyObjectByType<AriaPlayerInput>();
     }
 
     private void OnEnable()
