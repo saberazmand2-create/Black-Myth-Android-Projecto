@@ -53,7 +53,7 @@ public sealed class LevelObjectiveHUD : MonoBehaviour
             completionRoot.SetActive(completed);
 
         if (completionText != null && completed)
-            completionText.text = "مرحله تکمیل شد";
+            completionText.text = "Level Completed";
     }
 
     private static string GetObjectiveText(LevelFlowController.StageState state)
@@ -61,19 +61,19 @@ public sealed class LevelObjectiveHUD : MonoBehaviour
         switch (state)
         {
             case LevelFlowController.StageState.Exploring:
-                return "هدف: مکانیزم کریستالی را فعال کن";
+                return "Objective: Activate the crystal mechanism";
 
             case LevelFlowController.StageState.MechanismActivated:
-                return "هدف: به میدان نگهبان برو";
+                return "Objective: Reach the Guardian arena";
 
             case LevelFlowController.StageState.GuardianEncounter:
-                return "هدف: نگهبان سنگی را شکست بده";
+                return "Objective: Defeat the Ironstone Guardian";
 
             case LevelFlowController.StageState.GuardianDefeated:
-                return "هدف: به خروجی دره برس";
+                return "Objective: Reach the ravine exit";
 
             case LevelFlowController.StageState.LevelCompleted:
-                return "همه اهداف انجام شدند";
+                return "All objectives completed";
 
             default:
                 return string.Empty;
