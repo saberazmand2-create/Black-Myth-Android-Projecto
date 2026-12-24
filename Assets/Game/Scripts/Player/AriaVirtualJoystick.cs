@@ -31,11 +31,21 @@ public sealed class AriaVirtualJoystick : MonoBehaviour,
 
     public void OnPointerUp(PointerEventData eventData)
     {
+        ResetJoystickInput();
+    }
+
+    private void OnDisable()
+    {
+        ResetJoystickInput();
+    }
+
+    private void ResetJoystickInput()
+    {
         if (handle != null)
             handle.anchoredPosition = Vector2.zero;
 
         if (playerInput != null)
-            playerInput.SetMoveInput(Vector2.zero);
+            playerInput.ClearMovement();
     }
 
     private void UpdateJoystick(PointerEventData eventData)
