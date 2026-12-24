@@ -39,9 +39,9 @@ public sealed class LevelFlowController : MonoBehaviour
     private void Awake()
     {
         if (resonanceGate == null)
-            resonanceGate = FindFirstObjectByType<ResonanceGate>();
+            resonanceGate = FindAnyObjectByType<ResonanceGate>();
         if (saveService == null)
-            saveService = FindFirstObjectByType<LocalSaveService>();
+            saveService = FindAnyObjectByType<LocalSaveService>();
 
         if (guardianHealth == null)
             Debug.LogError("[LevelFlow] Assign the exact Guardian EnemyHealth in the Inspector. Automatic selection is disabled to avoid binding to another enemy.", this);
