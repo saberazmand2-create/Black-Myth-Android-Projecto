@@ -131,6 +131,12 @@ public sealed class AriaPlayerInput : MonoBehaviour
         moveValue = Vector2.zero;
     }
 
+    private void OnDisable()
+    {
+        // Prevent queued touch input from surviving a disabled player input component.
+        ClearAllInput();
+    }
+
     public void ClearAllInput()
     {
         moveValue = Vector2.zero;
