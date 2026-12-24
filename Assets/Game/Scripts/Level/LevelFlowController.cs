@@ -89,10 +89,21 @@ public sealed class LevelFlowController : MonoBehaviour
         if (CurrentState != StageState.GuardianDefeated)
             return false;
 
-        if (saveService != null && !string.IsNullOrWhiteSpace(levelCompletedFlagId) &&
-            !saveService.SetWorldFlag(levelCompletedFlagId, true))
+        // A configured completion flag is a persistence requirement, not a
+        // best-effort side effect. Do not announce completion if it cannot commit.
+        if (!string.IsNullOrWhiteSpace(levelCompletedFlagId))
         {
-            Debug.LogWarning("[LevelFlow] Level completion flag could not be saved.", this);
+            if (saveService == null)
+            {
+                Debug.LogWarning("[LevelFlow] Level completion was blocked because the save service is unavailable.", this);
+                return false;
+            }
+
+            if (!saveService.SetWorldFlag(levelCompletedFlagId, true))
+            {
+                Debug.LogWarning("[LevelFlow] Level completion was blocked because its persistent flag could not be saved.", this);
+                return false;
+            }
         }
 
         if (!TryTransition(StageState.GuardianDefeated, StageState.LevelCompleted))
