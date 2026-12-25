@@ -57,6 +57,13 @@ gameplay integration and device testing.
 - If the main file is valid, it remains the source for the next backup as before.
 - This protects the last known-good backup during this failure case. It does not make the file replacement fully atomic on every platform; Unity Editor and Android testing are still required.
 
+## Save deletion and recovery cleanup (Stage 105)
+
+- DeleteLocalSave removes the main save, backup and staged temporary file (`aria_save.json.tmp`).
+- It also clears the in-memory recovery-source marker before resetting the runtime progress snapshots.
+- This prevents a leftover temporary candidate from being selected again after the user intentionally deletes local progress.
+- If filesystem deletion fails, the service logs the error; a complete deletion is not claimed. Unity and Android failure-path testing remains required.
+
 ## Temporary-save recovery (Stage 104)
 
 - Startup still gives priority to a valid main save. If the main file is missing or invalid, the service validates both `aria_save.json.tmp` and `aria_save.json.bak`.
