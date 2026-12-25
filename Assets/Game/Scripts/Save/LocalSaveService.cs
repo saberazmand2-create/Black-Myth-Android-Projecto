@@ -210,6 +210,10 @@ public sealed class LocalSaveService : MonoBehaviour
         {
             if (File.Exists(SavePath)) File.Delete(SavePath);
             if (File.Exists(BackupPath)) File.Delete(BackupPath);
+            string temporaryPath = SavePath + ".tmp";
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+
+            lastReadUsedRecoverySource = false;
             HasValidSave = false;
             CurrentCheckpointId = "ravine_start";
             BindInventory(new InventorySaveData());
